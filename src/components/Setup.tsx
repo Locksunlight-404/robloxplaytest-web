@@ -14,8 +14,9 @@ export function Setup() {
             <span className="step-num">01</span>
             <h3>Open RobloxPlaytest</h3>
             <p>
-              Launch <strong>RobloxPlaytest</strong> from your Desktop or Start Menu. It runs locally, saves
-              your queue and settings automatically, and checks for updates on startup.
+              Launch <strong>RobloxPlaytest</strong> from your Desktop or Start Menu. A guided Setup Wizard
+              helps you choose standard or gift-bumped queue mode, and the app saves everything locally with
+              automatic startup updates.
             </p>
           </article>
           <article className="card">

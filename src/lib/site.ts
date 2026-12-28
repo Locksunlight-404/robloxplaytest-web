@@ -3,7 +3,7 @@
 export const SITE_NAME = "RobloxPlaytest";
 export const SITE_TAGLINE = "TikTok LIVE to Roblox";
 export const SITE_DESCRIPTION =
-  "Turn TikTok LIVE chat into an automatic Roblox playtest queue with live game icons, !here check-in timers, one-click Roblox launch, and a mobile-ready OBS overlay.";
+  "Turn TikTok LIVE chat into an automatic Roblox playtest queue with live game icons, optional TikTok gift queue bumping, !here check-in timers, one-click Roblox launch, and a mobile-ready OBS overlay.";
 
 export const GITHUB_URL = "https://github.com/Locksunlight-404/robloxplaytest";
 
@@ -17,7 +17,7 @@ export const DOWNLOAD_URL = (
 ).trim();
 
 /** Version label shown next to the download button. */
-export const APP_VERSION = (process.env.NEXT_PUBLIC_APP_VERSION ?? "v1.0.2").trim();
+export const APP_VERSION = (process.env.NEXT_PUBLIC_APP_VERSION ?? "v1.0.3").trim();
 
 /** Absolute site URL used for Open Graph links. Falls back to Vercel's production URL. */
 export const SITE_URL = (() => {

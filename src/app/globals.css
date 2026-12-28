@@ -882,6 +882,112 @@ main {
   border-color: rgba(245, 158, 11, 0.32);
 }
 
+/* GIFT BUMP SPOTLIGHT */
+.gift-spotlight {
+  margin-bottom: 24px;
+  padding: 28px 30px;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(15, 21, 33, 0.94) 52%);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: var(--shadow), 0 0 42px rgba(245, 158, 11, 0.12);
+}
+
+.gift-spotlight-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.gift-spotlight-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.48);
+  flex-shrink: 0;
+}
+
+.gift-spotlight-copy {
+  min-width: 0;
+}
+
+.gift-spotlight-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.gift-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.gift-pill-new {
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.gift-pill-opt {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+.gift-spotlight-copy h3 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2.4vw, 25px);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.gift-spotlight-copy p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 14.8px;
+  max-width: 760px;
+}
+
+.gift-spotlight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.gift-point {
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(7, 11, 18, 0.52);
+  border: 1px solid rgba(245, 158, 11, 0.24);
+}
+
+.gift-point h4 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fef3c7;
+}
+
+.gift-point p {
+  margin: 0;
+  font-size: 13.8px;
+  color: #cbd5e1;
+  line-height: 1.48;
+}
+
 /* SHOWCASE PANELS */
 .showcase-video-frame {
   max-width: 1040px;
@@ -1605,6 +1711,10 @@ main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .gift-spotlight-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .ov-preview-card {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1673,6 +1783,15 @@ main {
   .card {
     padding: 20px 18px;
     min-width: 0;
+  }
+
+  .gift-spotlight {
+    padding: 20px 18px;
+  }
+
+  .gift-spotlight-head {
+    flex-direction: column;
+    gap: 12px;
   }
 
   .download-card {

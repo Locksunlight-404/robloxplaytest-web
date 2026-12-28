@@ -32,7 +32,7 @@ export const DASHBOARD_SHOTS: Shot[] = [
     label: "Settings",
     title: "Queue Settings",
     description:
-      "Customize chat commands, check-in timer length, duplicate viewer policy, overlay auto-scroll interval, sound cues, and an optional EulerStream API key.",
+      "Customize chat commands, optional TikTok gift queue bumping, check-in timer length, duplicate viewer policy, overlay auto-scroll interval, sound cues, and an optional EulerStream API key.",
   },
 ];
 
@@ -88,6 +88,21 @@ export const HOW_IT_WORKS = [
     body: "Hit Launch in Roblox to open Roblox Player directly, track playtime on screen, and move to the next game in one click.",
   },
 ];
+
+export const GIFT_BUMP_HIGHLIGHTS = [
+  {
+    title: "100% optional streamer control",
+    body: "Choose gift-bumped priority or strictly first-come, first-served in the guided first-launch Setup Wizard, and toggle it anytime in Settings.",
+  },
+  {
+    title: "Automatic diamond-weight priority",
+    body: "Heavier TikTok gifts automatically move a viewer's game higher up the line. Gifts sent before !play are saved and credited the moment they enter their game.",
+  },
+  {
+    title: "Gift Bumps panel & gold badges",
+    body: "Track who gifted, their gift weight, and the exact game they want tested in a dedicated Gift Bumps dashboard section, with gold badges on the queue, live chat feed, and mobile OBS overlay.",
+  },
+] as const;
 
 export const FEATURES = [
   {
@@ -146,7 +161,7 @@ export const INSTALL_STEPS = [
   },
   {
     title: "Open RobloxPlaytest & go live",
-    body: "Launch from your Desktop or Start Menu, enter your TikTok @username, and click Connect. Future updates install automatically on startup.",
+    body: "Launch from your Desktop or Start Menu, follow the quick Setup Wizard to enter your TikTok @username and choose standard or gift-bumped queue mode, and click Connect. Future updates install automatically on startup.",
   },
 ];
 
@@ -158,6 +173,10 @@ export const FAQ = [
   {
     q: "Do I need to log into TikTok, Roblox, or any account?",
     a: "Never. Just enter your public TikTok @username and click Connect. The app reads public live chat directly with zero TikTok login, zero Roblox login, and zero third-party accounts, and saves your queue locally on your PC.",
+  },
+  {
+    q: "How does TikTok gift queue bumping work, and is it optional?",
+    a: "It is 100% optional. During the guided first-launch Setup Wizard (and anytime in Settings), you choose whether TikTok gifts bump the queue or keep it strictly first-come, first-served. When enabled, viewers who send gifts automatically move higher up the queue based on TikTok gift diamond weight, and gifts sent before !play are automatically credited once they enter their game. You also get a dedicated Gift Bumps dashboard section showing who gifted, their gift weight, and the exact game they want tested, plus gold gift badges on the queue, live chat feed, and mobile OBS overlay.",
   },
   {
     q: "What happens when someone submits an indie game that search misses?",

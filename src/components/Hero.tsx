@@ -5,9 +5,9 @@ import { VideoTourButton } from "./VideoTourButton";
 
 const TRUST = [
   { tone: "green", label: "No TikTok or Roblox login" },
-  { tone: "green", label: "Just enter your @username" },
+  { tone: "amber", label: "Optional TikTok gift bumping" },
   { tone: "cyan", label: "One-click Roblox launch" },
-  { tone: "amber", label: "Transparent OBS overlay" },
+  { tone: "green", label: "Transparent OBS overlay" },
 ];
 
 export function Hero() {
@@ -25,8 +25,9 @@ export function Hero() {
           </h1>
           <p className="hero-sub">
             No TikTok or Roblox login required. Just enter your TikTok <code>@username</code>, click{" "}
-            <strong>Connect</strong>, and viewers can queue games with <code>!play</code>, confirm with{" "}
-            <code>!here</code>, and see everything live on your OBS overlay.
+            <strong>Connect</strong>, and viewers can queue games with <code>!play</code>, optionally bump
+            their spot with TikTok gifts, confirm with <code>!here</code>, and see everything live on your OBS
+            overlay.
           </p>
 
           <div className="hero-actions">
