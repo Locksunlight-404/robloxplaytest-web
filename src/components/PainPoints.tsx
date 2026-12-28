@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { isMobileViewport } from "@/lib/viewport";
 import { Lightbox } from "./Lightbox";
 import { SectionHead } from "./SectionHead";
 
@@ -124,14 +125,16 @@ export function PainPoints() {
             <button
               type="button"
               className="compare-media-btn"
-              onClick={() =>
-                setZoomed({
-                  src: current.src,
-                  alt: current.title,
-                  width: current.width,
-                  height: current.height,
-                })
-              }
+              onClick={() => {
+                if (!isMobileViewport()) {
+                  setZoomed({
+                    src: current.src,
+                    alt: current.title,
+                    width: current.width,
+                    height: current.height,
+                  });
+                }
+              }}
               aria-label={`Enlarge: ${current.title}`}
             >
               <Image
@@ -174,7 +177,9 @@ export function PainPoints() {
             <button
               type="button"
               className="compare-media-btn"
-              onClick={() => setZoomed(AFTER_IMAGE)}
+              onClick={() => {
+                if (!isMobileViewport()) setZoomed(AFTER_IMAGE);
+              }}
               aria-label={`Enlarge: ${AFTER_IMAGE.alt}`}
             >
               <Image

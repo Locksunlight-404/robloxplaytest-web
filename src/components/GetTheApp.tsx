@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { INSTALL_STEPS, REQUIREMENTS } from "@/lib/content";
 import { APP_VERSION, DOWNLOAD_URL, GITHUB_URL, SITE_NAME } from "@/lib/site";
+import { isMobileViewport } from "@/lib/viewport";
 import { Lightbox } from "./Lightbox";
 import { SectionHead } from "./SectionHead";
 
@@ -34,7 +35,41 @@ const SMARTSCREEN_SHOTS: SmartScreenShot[] = [
 
 export function GetTheApp() {
   const [zoomed, setZoomed] = useState<SmartScreenShot | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
   const ready = DOWNLOAD_URL.length > 0;
+
+  async function handleShareOrCopyForPc() {
+    const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/#get-the-app` : "";
+    if (!shareUrl) return;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: `${SITE_NAME} for Windows`,
+          text: `Open this on your Windows PC to install ${SITE_NAME}:`,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User cancelled share sheet or browser rejected; fall back to copy below.
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+    } catch {
+      const helper = document.createElement("textarea");
+      helper.value = shareUrl;
+      helper.style.position = "fixed";
+      helper.style.opacity = "0";
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand("copy");
+      helper.remove();
+    }
+    setLinkCopied(true);
+    window.setTimeout(() => setLinkCopied(false), 2200);
+  }
 
   return (
     <section id="get-the-app" className="section section-highlight">
@@ -62,31 +97,71 @@ export function GetTheApp() {
               </div>
             </div>
 
-            {ready ? (
+            {/* MOBILE-ONLY PC INSTALL INSTRUCTIONS */}
+            <div className="mobile-pc-box" data-testid="mobile-pc-guide">
+              <div className="mobile-pc-title">
+                <span aria-hidden="true">💻</span>
+                Viewing on your phone? Install on your Windows PC
+              </div>
+              <p>
+                <strong>{SITE_NAME}</strong> is a Windows desktop app that runs alongside Roblox and OBS.
+                Send this link to your PC so it is ready next time you sit down to stream:
+              </p>
+              <ol className="mobile-pc-steps">
+                <li>Open this page on your Windows 10 or 11 PC.</li>
+                <li>Download and run <strong>RobloxPlaytest-Setup.exe</strong>.</li>
+                <li>Click <strong>More info</strong>, then <strong>Run anyway</strong> on Windows SmartScreen.</li>
+                <li>Open {SITE_NAME} and enter your TikTok <code>@username</code> (no login needed).</li>
+              </ol>
               <div className="download-actions">
-                <a href={DOWNLOAD_URL} className="btn btn-primary btn-lg btn-block" data-testid="download-btn">
-                  <span aria-hidden="true">⬇</span>
-                  Download RobloxPlaytest-Setup.exe
-                </a>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg btn-block"
+                  onClick={handleShareOrCopyForPc}
+                  data-testid="mobile-share-pc-btn"
+                >
+                  {linkCopied ? "✓ Link copied for your PC!" : "Send / Copy Link to My PC"}
+                </button>
                 <a
                   href={GITHUB_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary btn-block"
-                  data-testid="github-source-btn"
                 >
                   <span aria-hidden="true">🔍</span>
                   View Source Code on GitHub (100% Open Source)
                 </a>
               </div>
-            ) : (
-              <>
-                <span className="btn btn-disabled btn-lg btn-block" aria-disabled="true" data-testid="download-btn">
-                  Download coming soon
-                </span>
-                <p className="soon-note">We are putting the finishing touches on the first public release. Check back shortly!</p>
-              </>
-            )}
+            </div>
+
+            {/* DESKTOP DIRECT DOWNLOAD ACTIONS */}
+            <div className="desktop-download-block">
+              {ready ? (
+                <div className="download-actions">
+                  <a href={DOWNLOAD_URL} className="btn btn-primary btn-lg btn-block" data-testid="download-btn">
+                    <span aria-hidden="true">⬇</span>
+                    Download RobloxPlaytest-Setup.exe
+                  </a>
+                  <a
+                    href={GITHUB_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary btn-block"
+                    data-testid="github-source-btn"
+                  >
+                    <span aria-hidden="true">🔍</span>
+                    View Source Code on GitHub (100% Open Source)
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <span className="btn btn-disabled btn-lg btn-block" aria-disabled="true" data-testid="download-btn">
+                    Download coming soon
+                  </span>
+                  <p className="soon-note">We are putting the finishing touches on the first public release. Check back shortly!</p>
+                </>
+              )}
+            </div>
 
             <div className="smartscreen-box">
               <div className="smartscreen-title">
@@ -132,7 +207,9 @@ export function GetTheApp() {
                           key={shot.src}
                           type="button"
                           className="smartscreen-shot-btn"
-                          onClick={() => setZoomed(shot)}
+                          onClick={() => {
+                            if (!isMobileViewport()) setZoomed(shot);
+                          }}
                           aria-label={`Enlarge ${shot.alt}`}
                         >
                           <span className="smartscreen-shot-label">{shot.label}</span>

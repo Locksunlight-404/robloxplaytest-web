@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { isMobileViewport } from "@/lib/viewport";
 import { BrowserFrame } from "./BrowserFrame";
 import { Lightbox } from "./Lightbox";
 import { SectionHead } from "./SectionHead";
@@ -43,7 +44,9 @@ export function SyncShowcase() {
             <button
               type="button"
               className="zoom-btn"
-              onClick={() => setZoomed(DASH_SHOT)}
+              onClick={() => {
+                if (!isMobileViewport()) setZoomed(DASH_SHOT);
+              }}
               aria-label={`Enlarge: ${DASH_SHOT.alt}`}
             >
               <Image
@@ -61,7 +64,9 @@ export function SyncShowcase() {
             <button
               type="button"
               className="zoom-btn"
-              onClick={() => setZoomed(OV_SHOT)}
+              onClick={() => {
+                if (!isMobileViewport()) setZoomed(OV_SHOT);
+              }}
               aria-label={`Enlarge: ${OV_SHOT.alt}`}
             >
               <Image

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { OVERLAY_SHOTS } from "@/lib/content";
+import { isMobileViewport } from "@/lib/viewport";
 import { Lightbox } from "./Lightbox";
 import { SectionHead } from "./SectionHead";
 
@@ -29,7 +30,9 @@ export function OverlayShowcase() {
               <button
                 type="button"
                 className="phone-screen phone-screen-btn"
-                onClick={() => setZoomed(true)}
+                onClick={() => {
+                  if (!isMobileViewport()) setZoomed(true);
+                }}
                 aria-label={`Enlarge: ${shot.title}`}
               >
                 <Image

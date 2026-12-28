@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { DASHBOARD_SHOTS } from "@/lib/content";
+import { isMobileViewport } from "@/lib/viewport";
 import { Lightbox } from "./Lightbox";
 import { SectionHead } from "./SectionHead";
 
@@ -42,7 +43,9 @@ export function DashboardShowcase() {
             <button
               type="button"
               className="zoom-btn"
-              onClick={() => setZoomed(true)}
+              onClick={() => {
+                if (!isMobileViewport()) setZoomed(true);
+              }}
               aria-label={`Enlarge: ${shot.title}`}
               data-testid="dash-zoom"
             >
