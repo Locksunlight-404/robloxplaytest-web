@@ -16,8 +16,8 @@ export const DOWNLOAD_URL = (
   `${GITHUB_URL}/releases/latest/download/RobloxPlaytest-Setup.exe`
 ).trim();
 
-/** Version label shown next to the download button. */
-export const APP_VERSION = (process.env.NEXT_PUBLIC_APP_VERSION ?? "v1.0.3").trim();
+/** Fallback version label shown next to the download button before /api/latest-version resolves. */
+export const APP_VERSION = (process.env.NEXT_PUBLIC_APP_VERSION ?? "v1.0.4").trim();
 
 /** Absolute site URL used for Open Graph links. Falls back to Vercel's production URL. */
 export const SITE_URL = (() => {

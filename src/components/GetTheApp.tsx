@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { INSTALL_STEPS, REQUIREMENTS } from "@/lib/content";
 import { APP_VERSION, DOWNLOAD_URL, GITHUB_URL, SITE_NAME } from "@/lib/site";
 import { isMobileViewport } from "@/lib/viewport";
@@ -36,7 +36,30 @@ const SMARTSCREEN_SHOTS: SmartScreenShot[] = [
 export function GetTheApp() {
   const [zoomed, setZoomed] = useState<SmartScreenShot | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [version, setVersion] = useState(APP_VERSION);
   const ready = DOWNLOAD_URL.length > 0;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadLatestVersion() {
+      try {
+        const res = await fetch("/api/latest-version");
+        if (!res.ok) return;
+        const data = (await res.json()) as { version?: unknown };
+        if (!cancelled && typeof data?.version === "string" && data.version.trim()) {
+          setVersion(data.version.trim());
+        }
+      } catch {
+        // Keep fallback APP_VERSION if offline or unreachable.
+      }
+    }
+
+    void loadLatestVersion();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleShareOrCopyForPc() {
     const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/#get-the-app` : "";
@@ -91,7 +114,7 @@ export function GetTheApp() {
               <div>
                 <h3>{SITE_NAME} for Windows</h3>
                 <p className="muted">
-                  {APP_VERSION ? `Version ${APP_VERSION}` : "Latest version"} · Windows Installer (.exe) ·
+                  {version ? `Version ${version}` : "Latest version"} · Windows Installer (.exe) ·
                   Auto-updates
                 </p>
               </div>

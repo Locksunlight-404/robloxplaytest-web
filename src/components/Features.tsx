@@ -16,7 +16,7 @@ export function Features() {
             </div>
             <div className="gift-spotlight-copy">
               <div className="gift-spotlight-badges">
-                <span className="gift-pill gift-pill-new">New in v1.0.3</span>
+                <span className="gift-pill gift-pill-new">New Feature</span>
                 <span className="gift-pill gift-pill-opt">Optional in Setup Wizard &amp; Settings</span>
               </div>
               <h3 id="gift-bumping-heading">TikTok Gift Weight Queue Bumping</h3>

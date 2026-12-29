@@ -138,8 +138,8 @@ export const FEATURES = [
   {
     icon: "💬",
     tone: "green",
-    title: "Live chat feed",
-    body: "Follows the newest messages, pauses while you scroll back, and returns to the latest after 10 seconds of inactivity.",
+    title: "Live chat & phone remote",
+    body: "Follow the auto-scrolling live chat on your PC, or scan a QR code to view TikTok chat and control the queue from your phone on local Wi-Fi.",
   },
 ] as const;
 
