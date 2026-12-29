@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { Brand } from "./Brand";
 
@@ -26,9 +27,9 @@ export function Header() {
           ))}
         </nav>
 
-        <a href="#get-the-app" className="btn btn-primary btn-sm">
-          Get the App
-        </a>
+        <Link href="/app" className="btn btn-primary btn-sm">
+          Open Web App
+        </Link>
       </div>
     </header>
   );

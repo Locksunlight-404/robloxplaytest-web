@@ -1,13 +1,14 @@
 import Image from "next/image";
+import Link from "next/link";
 import { SITE_NAME } from "@/lib/site";
 import { BrowserFrame } from "./BrowserFrame";
 import { VideoTourButton } from "./VideoTourButton";
 
 const TRUST = [
+  { tone: "green", label: "Run free in browser or Windows app" },
   { tone: "green", label: "No TikTok or Roblox login" },
   { tone: "amber", label: "Optional TikTok gift bumping" },
-  { tone: "cyan", label: "One-click Roblox launch" },
-  { tone: "green", label: "Transparent OBS overlay" },
+  { tone: "cyan", label: "Transparent OBS overlay & phone remote" },
 ];
 
 export function Hero() {
@@ -24,16 +25,18 @@ export function Hero() {
             <span className="gradient-text">automatic Roblox playtest queue</span>
           </h1>
           <p className="hero-sub">
-            No TikTok or Roblox login required. Just enter your TikTok <code>@username</code>, click{" "}
-            <strong>Connect</strong>, and viewers can queue games with <code>!play</code>, optionally bump
-            their spot with TikTok gifts, confirm with <code>!here</code>, and see everything live on your OBS
-            overlay.
+            No download or login required. Launch the free web app right in your browser (or grab the Windows
+            installer), enter your TikTok <code>@username</code>, and viewers can queue games with{" "}
+            <code>!play</code>, optionally bump their spot with TikTok gifts, and confirm with <code>!here</code>.
           </p>
 
           <div className="hero-actions">
-            <a href="#get-the-app" className="btn btn-primary btn-lg">
+            <Link href="/app" className="btn btn-primary btn-lg">
+              Launch Web App (Free)
+            </Link>
+            <a href="#get-the-app" className="btn btn-secondary btn-lg">
               <span aria-hidden="true">⬇</span>
-              Get {SITE_NAME}
+              Windows App
             </a>
             <VideoTourButton />
           </div>

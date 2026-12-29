@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { INSTALL_STEPS, REQUIREMENTS } from "@/lib/content";
 import { APP_VERSION, DOWNLOAD_URL, GITHUB_URL, SITE_NAME } from "@/lib/site";
@@ -137,13 +138,16 @@ export function GetTheApp() {
                 <li>Open {SITE_NAME} and enter your TikTok <code>@username</code> (no login needed).</li>
               </ol>
               <div className="download-actions">
+                <Link href="/app" className="btn btn-primary btn-lg btn-block">
+                  Open Online Web App (No Download)
+                </Link>
                 <button
                   type="button"
-                  className="btn btn-primary btn-lg btn-block"
+                  className="btn btn-secondary btn-block"
                   onClick={handleShareOrCopyForPc}
                   data-testid="mobile-share-pc-btn"
                 >
-                  {linkCopied ? "✓ Link copied for your PC!" : "Send / Copy Link to My PC"}
+                  {linkCopied ? "✓ Link copied for your PC!" : "Send / Copy PC Installer Link"}
                 </button>
                 <a
                   href={GITHUB_URL}
@@ -161,9 +165,12 @@ export function GetTheApp() {
             <div className="desktop-download-block">
               {ready ? (
                 <div className="download-actions">
-                  <a href={DOWNLOAD_URL} className="btn btn-primary btn-lg btn-block" data-testid="download-btn">
+                  <Link href="/app" className="btn btn-primary btn-lg btn-block">
+                    Launch Online Web App (No Download)
+                  </Link>
+                  <a href={DOWNLOAD_URL} className="btn btn-secondary btn-lg btn-block" data-testid="download-btn">
                     <span aria-hidden="true">⬇</span>
-                    Download RobloxPlaytest-Setup.exe
+                    Download RobloxPlaytest-Setup.exe (Windows)
                   </a>
                   <a
                     href={GITHUB_URL}
