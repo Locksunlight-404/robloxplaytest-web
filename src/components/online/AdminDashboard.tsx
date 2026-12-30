@@ -94,7 +94,7 @@ function QuotaMeter({ label, pair }: { label: string; pair: QuotaPair }) {
   return (
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, fontWeight: 700 }}>
-        <span style={{ color: "#cbd5e1" }}>{label}</span>
+        <span style={{ color: "#dcd9fb" }}>{label}</span>
         <span>
           {pair.used.toLocaleString()} / {pair.limit.toLocaleString()} ({pct}%)
         </span>
@@ -166,7 +166,7 @@ export function AdminDashboard() {
   if (!authChecked) {
     return (
       <div className="oa-page" style={{ display: "grid", placeItems: "center" }}>
-        <p style={{ color: "#98a6bd" }}>Checking admin session…</p>
+        <p style={{ color: "#bdb8ee" }}>Checking admin session…</p>
       </div>
     );
   }
@@ -180,7 +180,7 @@ export function AdminDashboard() {
               <Image src="/brand-icon.svg" alt="" width={32} height={32} />
               <div>
                 <h3>RobloxPlaytest Admin</h3>
-                <div style={{ fontSize: 12, color: "#98a6bd" }}>Enter your admin key to view live usage &amp; quotas</div>
+                <div style={{ fontSize: 12, color: "#bdb8ee" }}>Enter your admin key to view live usage &amp; quotas</div>
               </div>
             </div>
           </div>
@@ -213,7 +213,7 @@ export function AdminDashboard() {
                 autoFocus
               />
             </label>
-            {authErr ? <div style={{ color: "#fda4af", fontSize: 12.5 }}>{authErr}</div> : null}
+            {authErr ? <div style={{ color: "#ffb8c5", fontSize: 12.5 }}>{authErr}</div> : null}
             <button type="submit" className="oa-btn oa-btn-primary">
               Sign In to Admin Dashboard
             </button>
@@ -234,7 +234,7 @@ export function AdminDashboard() {
             <Image src="/brand-icon.svg" alt="" width={36} height={36} />
             <div>
               <strong style={{ fontSize: 17, display: "block" }}>RobloxPlaytest Admin Dashboard</strong>
-              <span style={{ fontSize: 12, color: "#98a6bd" }}>
+              <span style={{ fontSize: 12, color: "#bdb8ee" }}>
                 Live rooms, global history, gifts &amp; EulerStream / Supabase quotas
               </span>
             </div>
@@ -287,7 +287,7 @@ export function AdminDashboard() {
               </div>
               <div className="adm-kpi">
                 <div className="adm-kpi-label">Gift Bumps</div>
-                <div className="adm-kpi-val" style={{ color: "#fde68a" }}>
+                <div className="adm-kpi-val" style={{ color: "#ffd9ae" }}>
                   {data.summary.totalGiftDiamonds.toLocaleString()} 💎
                 </div>
                 <div className="adm-kpi-sub">{data.summary.totalGiftBumps} total gift bump events</div>
@@ -319,14 +319,14 @@ export function AdminDashboard() {
                   label="Est. Active Realtime Connections (Dashboard + OBS + Mobile)"
                   pair={data.quotas.supabase.estimatedRealtimeConns}
                 />
-                <div style={{ fontSize: 13, color: "#cbd5e1", display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
+                <div style={{ fontSize: 13, color: "#dcd9fb", display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
                   <div>
                     Tracked Database Rows: <strong>{data.quotas.supabase.trackedRows.toLocaleString()}</strong> (Free tier limit: {data.quotas.supabase.dbLimitMb} MB)
                   </div>
-                  <div style={{ color: "#98a6bd", fontSize: 12 }}>
+                  <div style={{ color: "#bdb8ee", fontSize: 12 }}>
                     Live chat uses ephemeral Supabase Realtime Broadcast so normal viewer chat consumes 0 DB rows.
                   </div>
-                  <div style={{ color: "#98a6bd", fontSize: 12 }}>
+                  <div style={{ color: "#bdb8ee", fontSize: 12 }}>
                     Last refreshed: {new Date(data.generatedAt).toLocaleTimeString()} (auto-refreshes every 15s)
                   </div>
                 </div>
@@ -370,7 +370,7 @@ export function AdminDashboard() {
                   <tbody>
                     {visibleRooms.length === 0 ? (
                       <tr>
-                        <td colSpan={7} style={{ textAlign: "center", color: "#98a6bd", padding: 20 }}>
+                        <td colSpan={7} style={{ textAlign: "center", color: "#bdb8ee", padding: 20 }}>
                           No rooms matching this filter yet.
                         </td>
                       </tr>
@@ -379,7 +379,7 @@ export function AdminDashboard() {
                         <tr key={r.id}>
                           <td>
                             <strong>@{r.username}</strong>
-                            <div style={{ fontSize: 11, color: "#6f7f99" }}>{r.publicId}</div>
+                            <div style={{ fontSize: 11, color: "#9d97da" }}>{r.publicId}</div>
                           </td>
                           <td>
                             <span className={`oa-pill ${r.isLiveNow ? "oa-pill-play" : "oa-pill-muted"}`}>
@@ -388,7 +388,7 @@ export function AdminDashboard() {
                                 : r.connectionState}
                             </span>
                           </td>
-                          <td>{r.activeTitle || <span style={{ color: "#6f7f99" }}>Idle</span>}</td>
+                          <td>{r.activeTitle || <span style={{ color: "#9d97da" }}>Idle</span>}</td>
                           <td>{r.queuedCount}</td>
                           <td>{r.gamesPlayed}</td>
                           <td>
@@ -397,10 +397,10 @@ export function AdminDashboard() {
                                 🎁 {r.giftDiamonds.toLocaleString()} 💎 ({r.giftCount})
                               </span>
                             ) : (
-                              <span style={{ color: "#6f7f99" }}>{r.giftBumpEnabled ? "ON (0)" : "OFF"}</span>
+                              <span style={{ color: "#9d97da" }}>{r.giftBumpEnabled ? "On" : "Off"}</span>
                             )}
                           </td>
-                          <td style={{ color: "#98a6bd" }}>{formatWhen(r.updatedAt)}</td>
+                          <td style={{ color: "#bdb8ee" }}>{formatWhen(r.updatedAt)}</td>
                         </tr>
                       ))
                     )}
@@ -453,7 +453,7 @@ export function AdminDashboard() {
                     <tbody>
                       {data.history.length === 0 ? (
                         <tr>
-                          <td colSpan={6} style={{ textAlign: "center", color: "#98a6bd", padding: 20 }}>
+                          <td colSpan={6} style={{ textAlign: "center", color: "#bdb8ee", padding: 20 }}>
                             No completed games recorded yet.
                           </td>
                         </tr>
@@ -469,7 +469,7 @@ export function AdminDashboard() {
                               </span>
                             </td>
                             <td>{h.giftDiamonds > 0 ? `${h.giftDiamonds.toLocaleString()} 💎` : "—"}</td>
-                            <td style={{ color: "#98a6bd" }}>{formatWhen(h.finishedAt)}</td>
+                            <td style={{ color: "#bdb8ee" }}>{formatWhen(h.finishedAt)}</td>
                           </tr>
                         ))
                       )}
@@ -489,7 +489,7 @@ export function AdminDashboard() {
                     <tbody>
                       {data.gifts.length === 0 ? (
                         <tr>
-                          <td colSpan={5} style={{ textAlign: "center", color: "#98a6bd", padding: 20 }}>
+                          <td colSpan={5} style={{ textAlign: "center", color: "#bdb8ee", padding: 20 }}>
                             No gift bumps recorded yet.
                           </td>
                         </tr>
@@ -505,7 +505,7 @@ export function AdminDashboard() {
                             </td>
                             <td>{g.gameTitle || "Waiting for !play"}</td>
                             <td>@{g.roomChannel}</td>
-                            <td style={{ color: "#98a6bd" }}>{formatWhen(g.timestamp)}</td>
+                            <td style={{ color: "#bdb8ee" }}>{formatWhen(g.timestamp)}</td>
                           </tr>
                         ))
                       )}
@@ -524,7 +524,7 @@ export function AdminDashboard() {
                     <tbody>
                       {data.eulerLogs.length === 0 ? (
                         <tr>
-                          <td colSpan={4} style={{ textAlign: "center", color: "#98a6bd", padding: 20 }}>
+                          <td colSpan={4} style={{ textAlign: "center", color: "#bdb8ee", padding: 20 }}>
                             No EulerStream token mints in the last 24 hours.
                           </td>
                         </tr>
@@ -537,10 +537,10 @@ export function AdminDashboard() {
                                 {l.status}
                               </span>
                             </td>
-                            <td style={{ color: l.error_message ? "#fda4af" : "#98a6bd" }}>
+                            <td style={{ color: l.error_message ? "#ffb8c5" : "#bdb8ee" }}>
                               {l.error_message || "JWT issued"}
                             </td>
-                            <td style={{ color: "#98a6bd" }}>{formatWhen(l.created_at)}</td>
+                            <td style={{ color: "#bdb8ee" }}>{formatWhen(l.created_at)}</td>
                           </tr>
                         ))
                       )}

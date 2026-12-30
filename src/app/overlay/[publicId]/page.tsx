@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { OnlineOverlay } from "@/components/online/OnlineOverlay";
 
 export const metadata: Metadata = {
-  title: "RobloxPlaytest Live Overlay",
+  title: "Now playing",
   robots: { index: false, follow: false },
 };
 

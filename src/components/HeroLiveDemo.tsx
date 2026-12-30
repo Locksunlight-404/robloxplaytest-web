@@ -25,10 +25,10 @@ type ChatLine = {
 
 const BEFORE_CHAT: ChatLine[] = [
   { id: "b1", user: "@dev_kai", color: "#fb7185", text: "PLAY MY GAME TOWER OF HELL!!", atMs: 0, kind: "spam" },
-  { id: "b2", user: "@maya_builds", color: "#f59e0b", text: "pls play my game next bro!!", atMs: 350, kind: "spam" },
+  { id: "b2", user: "@maya_builds", color: "#ff9d3d", text: "pls play my game next bro!!", atMs: 350, kind: "spam" },
   { id: "b3", user: "@dev_kai", color: "#fb7185", text: "PLAY MY GAME TOWER OF HELL!!", atMs: 900, kind: "spam" },
-  { id: "b4", user: "@zara_rb", color: "#38bdf8", text: "did u even write mine down??", atMs: 1450, kind: "spam" },
-  { id: "b5", user: "@alex_plays", color: "#a78bfa", text: "u skipped my game :(", atMs: 2000, kind: "spam" },
+  { id: "b4", user: "@zara_rb", color: "#b3a8ff", text: "did u even write mine down??", atMs: 1450, kind: "spam" },
+  { id: "b5", user: "@alex_plays", color: "#c4b5fd", text: "u skipped my game :(", atMs: 2000, kind: "spam" },
   { id: "b6", user: "@dev_kai", color: "#fb7185", text: "PLAY MY GAME X PLS PLS!!", atMs: 2550, kind: "spam" },
   { id: "b7", user: "@noah_dev", color: "#34d399", text: "check mine next!! typing 5th time", atMs: 3050, kind: "spam" },
 ];
@@ -37,7 +37,7 @@ const AFTER_CHAT: ChatLine[] = [
   {
     id: "a0",
     user: "@maya_builds",
-    color: "#38bdf8",
+    color: "#b3a8ff",
     text: "!play DOORS",
     atMs: 4450,
     kind: "cmd",
@@ -55,7 +55,7 @@ const AFTER_CHAT: ChatLine[] = [
   {
     id: "a2",
     user: "@dev_kai",
-    color: "#38bdf8",
+    color: "#b3a8ff",
     text: "!play Tower of Hell",
     atMs: QUEUE_ADD_MS,
     kind: "cmd",
@@ -64,7 +64,7 @@ const AFTER_CHAT: ChatLine[] = [
   {
     id: "a3",
     user: "@noah_dev",
-    color: "#fbbf24",
+    color: "#ffb15e",
     text: "sent Rose x30 (30 💎)",
     atMs: GIFT_BUMP_MS,
     kind: "gift",
@@ -353,7 +353,7 @@ export function HeroLiveDemo() {
                     />
                     <div className="rp-now-info">
                       <div className="rp-now-top">
-                        <span className="rp-now-badge">NOW PLAYING ✓</span>
+                        <span className="rp-now-badge">Now playing ✓</span>
                         <span className="rp-timer-pill">⏱ {playTimerText}</span>
                       </div>
                       <div className="rp-now-title">Brookhaven RP</div>
@@ -373,7 +373,7 @@ export function HeroLiveDemo() {
 
                   {/* Queue header */}
                   <div className="rp-queue-head">
-                    <span>UP NEXT IN QUEUE</span>
+                    <span>Up next in queue</span>
                     <span className="rp-queue-count">{queueCount} in queue</span>
                   </div>
 
@@ -414,7 +414,7 @@ export function HeroLiveDemo() {
                             </span>
                           ) : null}
                           {isNewHighlight ? (
-                            <span className="rp-new-pill">NEW IN QUEUE</span>
+                            <span className="rp-new-pill">New in queue</span>
                           ) : null}
                         </li>
                       );
@@ -451,7 +451,7 @@ export function HeroLiveDemo() {
               ) : phase === "transition" ? (
                 <div className="chat-switch-notice">
                   <span className="chat-switch-spinner" aria-hidden="true" />
-                  <strong>Connecting RobloxPlaytest...</strong>
+                  <strong>Connecting TikTok Stream Queue...</strong>
                   <span>Chat commands replace manual typing</span>
                 </div>
               ) : (

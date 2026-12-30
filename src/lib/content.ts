@@ -38,7 +38,7 @@ export const OVERLAY_PREVIEWS: PreviewShot[] = [
     label: "Now Playing",
     title: "Mobile-readable live queue overlay",
     caption:
-      "Shows the active game, playtime timer, !play join strip, and upcoming games with gold badges for gift-bumped spots.",
+      "Shows the active game, playtime timer, !play join strip, and upcoming games with orange badges for gift-bumped spots.",
     width: 960,
     height: 1380,
   },

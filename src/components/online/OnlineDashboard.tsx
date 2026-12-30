@@ -588,8 +588,8 @@ export function OnlineDashboard() {
       <div className="oa-page" style={{ display: "grid", placeItems: "center" }}>
         <div style={{ textAlign: "center", padding: 24 }}>
           <Image src="/brand-icon.svg" alt="" width={48} height={48} />
-          <h2 style={{ marginTop: 12 }}>Loading your RobloxPlaytest room…</h2>
-          {errorBanner ? <p style={{ color: "#fda4af" }}>{errorBanner}</p> : null}
+          <h2 style={{ marginTop: 12 }}>Loading your queue…</h2>
+          {errorBanner ? <p style={{ color: "#ffb8c5" }}>{errorBanner}</p> : null}
         </div>
       </div>
     );
@@ -609,8 +609,8 @@ export function OnlineDashboard() {
           <Link href="/stream" className="oa-brand">
             <Image src="/brand-icon.svg" alt="" width={36} height={36} />
             <div className="oa-brand-copy">
-              <strong>RobloxPlaytest</strong>
-              <span>Online Web App · No Download</span>
+              <strong>TikTok Stream Queue</strong>
+              <span>Online web app</span>
             </div>
           </Link>
 
@@ -936,8 +936,8 @@ export function OnlineDashboard() {
                 <div
                   style={{
                     padding: "8px 14px",
-                    background: "rgba(245,158,11,0.12)",
-                    borderBottom: "1px solid rgba(245,158,11,0.35)",
+                    background: "rgba(255, 157, 61, 0.12)",
+                    borderBottom: "1px solid rgba(255, 157, 61, 0.35)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
@@ -945,7 +945,7 @@ export function OnlineDashboard() {
                     flexWrap: "wrap",
                   }}
                 >
-                  <span style={{ fontSize: 12, color: "#fef3c7", fontWeight: 700 }}>
+                  <span style={{ fontSize: 12, color: "#ffe9d2", fontWeight: 700 }}>
                     QUEUE PAUSED — New {state.settings.playCommand} entries blocked ({state.settings.hereCommand} still works)
                   </span>
                   <form
@@ -965,8 +965,8 @@ export function OnlineDashboard() {
                       style={{
                         padding: "5px 9px",
                         borderRadius: 7,
-                        border: "1px solid rgba(245,158,11,0.45)",
-                        background: "#0b0e14",
+                        border: "1px solid rgba(255, 157, 61, 0.45)",
+                        background: "#17134a",
                         color: "#fff",
                         fontSize: 12,
                       }}
@@ -1017,7 +1017,7 @@ export function OnlineDashboard() {
                         <div className="oa-controls" onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            className="oa-btn oa-btn-primary oa-btn-sm"
+                            className="oa-btn oa-btn-violet oa-btn-sm"
                             onClick={() => void callAction({ type: "activate", id: item.id }).catch((e) => setErrorBanner(e.message))}
                           >
                             {item.autoConfirmHere ? "Play Now" : `Start ${state.settings.confirmSeconds}s`}
@@ -1101,7 +1101,7 @@ export function OnlineDashboard() {
                   <h2>Gift Bumps</h2>
                   <span className="oa-count">{state.gifts.length}</span>
                   <span className={`oa-pill ${state.settings.giftBumpEnabled ? "oa-pill-gift" : "oa-pill-muted"}`}>
-                    {state.settings.giftBumpEnabled ? "ON" : "OFF"}
+                    {state.settings.giftBumpEnabled ? "On" : "Off"}
                   </span>
                 </div>
                 <div style={{ display: "flex", gap: 6 }}>
@@ -1130,7 +1130,7 @@ export function OnlineDashboard() {
               </div>
               <div className="oa-scroll">
                 {state.gifts.length === 0 ? (
-                  <div style={{ fontSize: 12, color: "#98a6bd", padding: "2px 4px" }}>
+                  <div style={{ fontSize: 12, color: "#bdb8ee", padding: "2px 4px" }}>
                     {state.settings.giftBumpEnabled
                       ? "Gift bumping is active — gifters, gift weight, and the game they want tested appear here."
                       : "Gift bumping is off. Enable it to sort queued games by TikTok gift weight."}
@@ -1139,13 +1139,13 @@ export function OnlineDashboard() {
                   state.gifts.map((rec) => (
                     <div key={rec.id} className="oa-gift-row">
                       <div className="oa-gift-main">
-                        <strong style={{ color: "#fef3c7" }}>@{rec.sender.uniqueId}</strong>
+                        <strong style={{ color: "#ffe9d2" }}>@{rec.sender.uniqueId}</strong>
                         <span className="oa-pill oa-pill-gift">
                           🎁 {rec.giftCount > 1 ? `${rec.giftCount}× ` : ""}
                           {rec.giftName} ({rec.totalDiamonds.toLocaleString()} 💎)
                         </span>
-                        <span style={{ color: "#6f7f99" }}>→</span>
-                        <strong style={{ color: "#7dd3fc" }}>
+                        <span style={{ color: "#9d97da" }}>→</span>
+                        <strong style={{ color: "#cfc8ff" }}>
                           {rec.gameTitle || `Waiting for ${state.settings.playCommand}…`}
                         </strong>
                       </div>
@@ -1165,7 +1165,7 @@ export function OnlineDashboard() {
               <div className="oa-panel-head">
                 <div>
                   <h2>Live Chat Feed</h2>
-                  <div style={{ fontSize: 11, color: "#6f7f99" }}>
+                  <div style={{ fontSize: 11, color: "#9d97da" }}>
                     {state.settings.playCommand} &lt;game&gt; · {state.settings.hereCommand}
                   </div>
                 </div>
@@ -1185,7 +1185,7 @@ export function OnlineDashboard() {
                       {c.user ? <strong>@{c.user.uniqueId}: </strong> : null}
                       <span>{c.text}</span>
                       {c.note ? (
-                        <div style={{ fontSize: 11, color: "#98a6bd", marginTop: 2 }}>{c.note}</div>
+                        <div style={{ fontSize: 11, color: "#bdb8ee", marginTop: 2 }}>{c.note}</div>
                       ) : null}
                     </div>
                   ))
@@ -1198,7 +1198,7 @@ export function OnlineDashboard() {
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#f3f6fc",
+                    color: "#ffffff",
                     fontWeight: 700,
                     fontSize: 12,
                     cursor: "pointer",
@@ -1307,7 +1307,7 @@ export function OnlineDashboard() {
             <div className="oa-modal-head">
               <div>
                 <h3>Match Roblox Game</h3>
-                <div style={{ fontSize: 12, color: "#98a6bd" }}>
+                <div style={{ fontSize: 12, color: "#bdb8ee" }}>
                   Viewer typed &quot;{matchItem.rawQuery}&quot; (@{matchItem.submitter.uniqueId})
                 </div>
               </div>
@@ -1332,8 +1332,8 @@ export function OnlineDashboard() {
                     flex: 1,
                     padding: "9px 11px",
                     borderRadius: 10,
-                    border: "1px solid rgba(255,255,255,0.16)",
-                    background: "#0b0e14",
+                    border: "1px solid rgba(200, 195, 255, 0.16)",
+                    background: "#17134a",
                     color: "#fff",
                   }}
                 />
@@ -1379,7 +1379,7 @@ export function OnlineDashboard() {
                         <div style={{ fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {g.name}
                         </div>
-                        <div style={{ fontSize: 11, color: "#98a6bd" }}>
+                        <div style={{ fontSize: 11, color: "#bdb8ee" }}>
                           {g.creatorName ? `by ${g.creatorName} · ` : ""}Place {g.rootPlaceId}
                         </div>
                       </div>
@@ -1389,7 +1389,7 @@ export function OnlineDashboard() {
               )}
 
               {matchHasPrev || matchHasNext || matchPage > 0 ? (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8, borderTop: "1px solid rgba(200, 195, 255, 0.08)" }}>
                   <button
                     type="button"
                     className="oa-btn oa-btn-sm"
@@ -1398,7 +1398,7 @@ export function OnlineDashboard() {
                   >
                     ← Previous
                   </button>
-                  <span style={{ fontSize: 12, color: "#98a6bd" }}>
+                  <span style={{ fontSize: 12, color: "#bdb8ee" }}>
                     Page {matchPage + 1} · Results {matchPage * 8 + 1}–{matchPage * 8 + matchResults.length}
                   </span>
                   <button
@@ -1423,7 +1423,7 @@ export function OnlineDashboard() {
             <div className="oa-modal-head">
               <div>
                 <h3>Open on Mobile (Any Network)</h3>
-                <div style={{ fontSize: 12, color: "#98a6bd" }}>
+                <div style={{ fontSize: 12, color: "#bdb8ee" }}>
                   Control your queue &amp; read Live TikTok Chat on your phone — works on 5G or Wi-Fi
                 </div>
               </div>
@@ -1448,9 +1448,9 @@ export function OnlineDashboard() {
                     flex: 1,
                     padding: "8px 10px",
                     borderRadius: 8,
-                    border: "1px solid rgba(255,255,255,0.16)",
-                    background: "#0b0e14",
-                    color: "#bae6fd",
+                    border: "1px solid rgba(200, 195, 255, 0.16)",
+                    background: "#17134a",
+                    color: "#dcd9fb",
                     fontSize: 12,
                   }}
                 />
@@ -1584,8 +1584,8 @@ export function OnlineDashboard() {
           <div className="oa-modal" onClick={(e) => e.stopPropagation()}>
             <div className="oa-modal-head">
               <div>
-                <h3>Welcome to RobloxPlaytest Online</h3>
-                <div style={{ fontSize: 12, color: "#98a6bd" }}>
+                <h3>Welcome to TikTok Stream Queue</h3>
+                <div style={{ fontSize: 12, color: "#bdb8ee" }}>
                   Step {wizStep} of 3 · No TikTok login or download required
                 </div>
               </div>
@@ -1761,8 +1761,8 @@ export function OnlineDashboard() {
                       style={{
                         padding: 12,
                         borderRadius: 12,
-                        background: "rgba(56,189,248,0.1)",
-                        border: "1px solid rgba(56,189,248,0.38)",
+                        background: "rgba(150, 136, 255, 0.1)",
+                        border: "1px solid rgba(150, 136, 255, 0.38)",
                         display: "flex",
                         flexDirection: "column",
                         gap: 8,
@@ -1776,9 +1776,9 @@ export function OnlineDashboard() {
                             flex: 1,
                             padding: "7px 10px",
                             borderRadius: 8,
-                            border: "1px solid rgba(255,255,255,0.18)",
-                            background: "#0b0e14",
-                            color: "#bae6fd",
+                            border: "1px solid rgba(200, 195, 255, 0.18)",
+                            background: "#17134a",
+                            color: "#dcd9fb",
                             fontSize: 12,
                           }}
                         />
@@ -1793,7 +1793,7 @@ export function OnlineDashboard() {
                           Copy URL
                         </button>
                       </div>
-                      <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#cbd5e1", lineHeight: 1.5 }}>
+                      <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#dcd9fb", lineHeight: 1.5 }}>
                         <li>In OBS Studio or TikTok LIVE Studio, click <strong>+ Add Source → Browser</strong>.</li>
                         <li>Paste the URL above, set Width <code>520</code> × Height <code>680</code>, and click OK.</li>
                       </ol>

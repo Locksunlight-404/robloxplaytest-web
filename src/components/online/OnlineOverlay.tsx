@@ -89,9 +89,9 @@ export function OnlineOverlay({
         minHeight: "100vh",
         height: "100vh",
         padding: 12,
-        background: transparent ? "transparent" : "#0b0e14",
-        color: "#f8fafc",
-        fontFamily: '"Segoe UI", system-ui, sans-serif',
+        background: transparent ? "transparent" : "#17134a",
+        color: "#ffffff",
+        fontFamily: 'var(--font-rubik), "Segoe UI", system-ui, sans-serif',
         display: "flex",
         flexDirection: "column",
       }}
@@ -104,15 +104,15 @@ export function OnlineOverlay({
           flexDirection: "column",
           borderRadius: 18,
           padding: 14,
-          background: transparent ? "rgba(11, 16, 26, 0.86)" : "#121722",
+          background: transparent ? "rgba(23, 19, 74, 0.86)" : "#1f1a5c",
           border: `2px solid ${
             active?.status === "playing"
-              ? "rgba(34,197,94,0.75)"
+              ? "rgba(61, 220, 132, 0.75)"
               : active?.status === "waiting_here"
-                ? "rgba(245,158,11,0.75)"
+                ? "rgba(255, 157, 61, 0.75)"
                 : active?.status === "timed_out"
-                  ? "rgba(244,63,94,0.75)"
-                  : "rgba(255,255,255,0.16)"
+                  ? "rgba(255, 92, 122, 0.75)"
+                  : "rgba(200, 195, 255, 0.16)"
           }`,
           overflow: "hidden",
         }}
@@ -125,7 +125,7 @@ export function OnlineOverlay({
               height: 68,
               borderRadius: 14,
               overflow: "hidden",
-              background: "#182030",
+              background: "#2a2472",
               flexShrink: 0,
             }}
           >
@@ -142,36 +142,35 @@ export function OnlineOverlay({
                 style={{
                   fontSize: 11,
                   fontWeight: 900,
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
+                  
                   padding: "3px 9px",
                   borderRadius: 999,
                   background:
                     active?.status === "playing"
-                      ? "rgba(34,197,94,0.22)"
+                      ? "rgba(61, 220, 132, 0.22)"
                       : active?.status === "waiting_here"
-                        ? "rgba(245,158,11,0.22)"
+                        ? "rgba(255, 157, 61, 0.22)"
                         : active?.status === "timed_out"
-                          ? "rgba(244,63,94,0.22)"
-                          : "rgba(56,189,248,0.2)",
+                          ? "rgba(255, 92, 122, 0.22)"
+                          : "rgba(150, 136, 255, 0.2)",
                   color:
                     active?.status === "playing"
                       ? "#86efac"
                       : active?.status === "waiting_here"
-                        ? "#fde68a"
+                        ? "#ffd9ae"
                         : active?.status === "timed_out"
-                          ? "#fda4af"
-                          : "#7dd3fc",
+                          ? "#ffb8c5"
+                          : "#cfc8ff",
                 }}
               >
                 {!active
                   ? settings?.queuePaused
-                    ? "QUEUE PAUSED"
-                    : "ROBLOX QUEUE OPEN"
+                    ? "Queue paused"
+                    : "Queue open"
                   : active.status === "waiting_here"
-                    ? `TYPE ${settings?.hereCommand || "!here"} NOW`
+                    ? `Type ${settings?.hereCommand || "!here"} now`
                     : active.status === "playing"
-                      ? "NOW PLAYING ✓"
+                      ? "Now playing ✓"
                       : "NO RESPONSE"}
               </span>
               {active?.status === "playing" && active.confirmedAt ? (
@@ -180,7 +179,7 @@ export function OnlineOverlay({
                     fontSize: 12,
                     fontWeight: 800,
                     color: "#86efac",
-                    background: "rgba(34,197,94,0.18)",
+                    background: "rgba(61, 220, 132, 0.18)",
                     padding: "2px 9px",
                     borderRadius: 999,
                   }}
@@ -205,7 +204,7 @@ export function OnlineOverlay({
                   ? settings.queuePauseNote || "New entries paused"
                   : `Type ${settings?.playCommand || "!play"} <game>`}
             </div>
-            <div style={{ fontSize: 13, color: "#cbd5e1", marginTop: 2 }}>
+            <div style={{ fontSize: 13, color: "#dcd9fb", marginTop: 2 }}>
               {active
                 ? `Requested by @${active.submitter.uniqueId}`
                 : `${state?.queue.length ?? 0} waiting in queue`}
@@ -218,9 +217,9 @@ export function OnlineOverlay({
                   marginTop: 6,
                   padding: "4px 9px",
                   borderRadius: 8,
-                  background: "rgba(245,158,11,0.2)",
-                  border: "1px solid rgba(245,158,11,0.5)",
-                  color: "#fef08a",
+                  background: "rgba(255, 157, 61, 0.2)",
+                  border: "1px solid rgba(255, 157, 61, 0.5)",
+                  color: "#ffd9ae",
                   fontSize: 12,
                   fontWeight: 700,
                 }}
@@ -236,12 +235,12 @@ export function OnlineOverlay({
                 textAlign: "center",
                 padding: "6px 10px",
                 borderRadius: 12,
-                background: "rgba(245,158,11,0.2)",
-                border: "1px solid rgba(245,158,11,0.55)",
+                background: "rgba(255, 157, 61, 0.2)",
+                border: "1px solid rgba(255, 157, 61, 0.55)",
               }}
             >
-              <div style={{ fontSize: 24, fontWeight: 900, color: "#fde68a", lineHeight: 1 }}>{remSec}</div>
-              <div style={{ fontSize: 10, color: "#fcd34d", fontWeight: 700 }}>SEC</div>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#ffd9ae", lineHeight: 1 }}>{remSec}</div>
+              <div style={{ fontSize: 10, color: "#ffc78a", fontWeight: 700 }}>sec</div>
             </div>
           ) : null}
         </div>
@@ -256,14 +255,14 @@ export function OnlineOverlay({
               textAlign: "center",
               fontSize: 13,
               fontWeight: 700,
-              background: settings?.queuePaused ? "rgba(245,158,11,0.16)" : "rgba(56,189,248,0.14)",
-              border: `1px solid ${settings?.queuePaused ? "rgba(245,158,11,0.5)" : "rgba(56,189,248,0.4)"}`,
-              color: settings?.queuePaused ? "#fef3c7" : "#e0f2fe",
+              background: settings?.queuePaused ? "rgba(255, 157, 61, 0.16)" : "rgba(150, 136, 255, 0.14)",
+              border: `1px solid ${settings?.queuePaused ? "rgba(255, 157, 61, 0.5)" : "rgba(150, 136, 255, 0.4)"}`,
+              color: settings?.queuePaused ? "#ffe9d2" : "#ffffff",
               flexShrink: 0,
             }}
           >
             {settings?.queuePaused
-              ? `QUEUE PAUSED — ${settings.queuePauseNote || "Not accepting new entries right now"}`
+              ? `Queue paused: ${settings.queuePauseNote || "Not accepting new entries right now"}`
               : `Type ${settings?.playCommand || "!play"} followed by Game - Creator or Roblox URL`}
           </div>
         ) : null}
@@ -274,7 +273,7 @@ export function OnlineOverlay({
             style={{
               marginTop: 10,
               paddingTop: 10,
-              borderTop: "1px solid rgba(255,255,255,0.12)",
+              borderTop: "1px solid rgba(200, 195, 255, 0.12)",
               flex: 1,
               minHeight: 0,
               display: "flex",
@@ -283,10 +282,10 @@ export function OnlineOverlay({
             }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, fontWeight: 800 }}>
-              <span style={{ textTransform: "uppercase", letterSpacing: "0.06em", color: "#cbd5e1" }}>
+              <span style={{ color: "#dcd9fb" }}>
                 Up Next in Queue
               </span>
-              <span style={{ background: "rgba(56,189,248,0.2)", color: "#e0f2fe", padding: "2px 9px", borderRadius: 999 }}>
+              <span style={{ background: "rgba(150, 136, 255, 0.2)", color: "#ffffff", padding: "2px 9px", borderRadius: 999 }}>
                 {state.queue.length} in queue
               </span>
             </div>
@@ -302,12 +301,12 @@ export function OnlineOverlay({
                     borderRadius: 11,
                     background:
                       (item.giftDiamonds || 0) > 0
-                        ? "linear-gradient(90deg, rgba(245,158,11,0.2), rgba(255,255,255,0.08) 55%)"
-                        : "rgba(255,255,255,0.08)",
-                    border: `1px solid ${(item.giftDiamonds || 0) > 0 ? "rgba(245,158,11,0.65)" : "rgba(255,255,255,0.14)"}`,
+                        ? "linear-gradient(90deg, rgba(255, 157, 61, 0.2), rgba(200, 195, 255, 0.08) 55%)"
+                        : "rgba(200, 195, 255, 0.08)",
+                    border: `1px solid ${(item.giftDiamonds || 0) > 0 ? "rgba(255, 157, 61, 0.65)" : "rgba(200, 195, 255, 0.14)"}`,
                   }}
                 >
-                  <span style={{ fontWeight: 900, color: "#38bdf8", minWidth: 26 }}>#{idx + 1}</span>
+                  <span style={{ fontWeight: 900, color: "#b3a8ff", minWidth: 26 }}>#{idx + 1}</span>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.robloxGame?.iconUrl || "/brand-icon.svg"}
@@ -318,7 +317,7 @@ export function OnlineOverlay({
                     <div style={{ fontWeight: 800, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {item.displayTitle}
                     </div>
-                    <div style={{ fontSize: 12, color: "#cbd5e1", display: "flex", alignItems: "center", gap: 6 }}>
+                    <div style={{ fontSize: 12, color: "#dcd9fb", display: "flex", alignItems: "center", gap: 6 }}>
                       <span>@{item.submitter.uniqueId}</span>
                       {(item.giftDiamonds || 0) > 0 ? (
                         <span
@@ -327,8 +326,8 @@ export function OnlineOverlay({
                             fontWeight: 800,
                             padding: "1px 7px",
                             borderRadius: 999,
-                            background: "rgba(245,158,11,0.28)",
-                            color: "#fef3c7",
+                            background: "rgba(255, 157, 61, 0.28)",
+                            color: "#ffe9d2",
                           }}
                         >
                           🎁 {Number(item.giftDiamonds).toLocaleString()} 💎

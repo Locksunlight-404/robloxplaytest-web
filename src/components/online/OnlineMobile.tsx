@@ -158,7 +158,7 @@ export function OnlineMobile() {
         <div className="oa-panel" style={{ padding: 22, maxWidth: 400 }}>
           <Image src="/brand-icon.svg" alt="" width={44} height={44} style={{ margin: "0 auto 10px" }} />
           <h2 style={{ margin: "0 0 8px" }}>Mobile Remote</h2>
-          <p style={{ margin: 0, color: "#98a6bd", fontSize: 13.5 }}>{error}</p>
+          <p style={{ margin: 0, color: "#bdb8ee", fontSize: 13.5 }}>{error}</p>
         </div>
       </div>
     );
@@ -167,7 +167,7 @@ export function OnlineMobile() {
   if (!state) {
     return (
       <div className="oa-page" style={{ display: "grid", placeItems: "center", padding: 24 }}>
-        <p style={{ color: "#98a6bd" }}>Connecting to your room…</p>
+        <p style={{ color: "#bdb8ee" }}>Connecting to your room…</p>
       </div>
     );
   }
@@ -181,16 +181,18 @@ export function OnlineMobile() {
 
   return (
     <div
+      className="oa-page"
       style={{
         height: "100dvh",
+        minHeight: 0,
         maxWidth: 680,
         margin: "0 auto",
         padding: 10,
         display: "flex",
         flexDirection: "column",
         gap: 8,
-        background: "#0b0e14",
-        color: "#f3f6fc",
+        background: "#17134a",
+        color: "#ffffff",
         overflow: "hidden",
       }}
     >
@@ -202,15 +204,15 @@ export function OnlineMobile() {
           justifyContent: "space-between",
           gap: 8,
           padding: "8px 10px",
-          background: "#121722",
-          border: "1px solid rgba(255,255,255,0.09)",
+          background: "#1f1a5c",
+          border: "1px solid rgba(200, 195, 255, 0.09)",
           borderRadius: 12,
           flexShrink: 0,
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
           <Image src="/brand-icon.svg" alt="" width={26} height={26} />
-          <strong style={{ fontSize: 13.5 }}>RobloxPlaytest</strong>
+          <strong style={{ fontSize: 13.5 }}>Stream Queue</strong>
           <span
             className={`oa-pill ${state.tiktok.state === "connected" ? "oa-pill-play" : "oa-pill-muted"}`}
           >
@@ -239,7 +241,7 @@ export function OnlineMobile() {
               <strong style={{ display: "block", fontSize: 14 }}>
                 {nextItem ? "Ready for next game" : "Waiting for requests"}
               </strong>
-              <span style={{ fontSize: 12, color: "#98a6bd" }}>
+              <span style={{ fontSize: 12, color: "#bdb8ee" }}>
                 {nextItem ? `Up next: ${nextItem.displayTitle}` : `Viewers type ${state.settings.playCommand} <game>`}
               </span>
             </div>
@@ -274,10 +276,10 @@ export function OnlineMobile() {
                     }`}
                   >
                     {active.status === "playing"
-                      ? "NOW PLAYING"
+                      ? "Now playing"
                       : active.status === "waiting_here"
-                        ? `WAIT ${state.settings.hereCommand} · ${remSec}s`
-                        : "TIMED OUT"}
+                        ? `Waiting ${state.settings.hereCommand} · ${remSec}s`
+                        : "Timed out"}
                   </span>
                   {active.status === "playing" && active.confirmedAt ? (
                     <span className="oa-pill oa-pill-play">⏱ {formatElapsed(active.confirmedAt, offsetMs)}</span>
@@ -289,7 +291,7 @@ export function OnlineMobile() {
                 <div style={{ fontWeight: 800, fontSize: 15, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {active.displayTitle}
                 </div>
-                <div style={{ fontSize: 12, color: "#98a6bd" }}>@{active.submitter.uniqueId}</div>
+                <div style={{ fontSize: 12, color: "#bdb8ee" }}>@{active.submitter.uniqueId}</div>
               </div>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 9 }}>
@@ -356,8 +358,8 @@ export function OnlineMobile() {
         {view === "split" || view === "queue" ? (
           <section className="oa-panel" style={{ flex: view === "split" ? 0.95 : 1, minHeight: 0 }}>
             <div className="oa-panel-head" style={{ padding: "7px 11px" }}>
-              <h2 style={{ fontSize: 12, textTransform: "uppercase" }}>Up Next in Queue</h2>
-              <span style={{ fontSize: 11, color: "#6f7f99" }}>Tap to start</span>
+              <h2 style={{ fontSize: 14 }}>Up Next in Queue</h2>
+              <span style={{ fontSize: 11, color: "#9d97da" }}>Tap to start</span>
             </div>
             <div className="oa-scroll" style={{ padding: 8 }}>
               {state.queue.length === 0 ? (
@@ -381,7 +383,7 @@ export function OnlineMobile() {
                       <div style={{ fontWeight: 700, fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {item.displayTitle}
                       </div>
-                      <div style={{ fontSize: 11.5, color: "#98a6bd", display: "flex", gap: 6, alignItems: "center" }}>
+                      <div style={{ fontSize: 11.5, color: "#bdb8ee", display: "flex", gap: 6, alignItems: "center" }}>
                         <span>@{item.submitter.uniqueId}</span>
                         {(item.giftDiamonds || 0) > 0 ? (
                           <span className="oa-pill oa-pill-gift">🎁 {Number(item.giftDiamonds).toLocaleString()} 💎</span>
@@ -408,8 +410,8 @@ export function OnlineMobile() {
         {view === "split" || view === "chat" ? (
           <section className="oa-panel" style={{ flex: view === "split" ? 1.15 : 1, minHeight: 0 }}>
             <div className="oa-panel-head" style={{ padding: "7px 11px" }}>
-              <h2 style={{ fontSize: 12, textTransform: "uppercase" }}>Live TikTok Chat</h2>
-              <span style={{ fontSize: 11, color: "#6f7f99" }}>
+              <h2 style={{ fontSize: 14 }}>Live TikTok Chat</h2>
+              <span style={{ fontSize: 11, color: "#9d97da" }}>
                 {state.settings.playCommand} · {state.settings.hereCommand}
               </span>
             </div>
@@ -421,7 +423,7 @@ export function OnlineMobile() {
                   <div key={c.id} className={`oa-chat-entry kind-${c.kind}`}>
                     {c.user ? <strong>@{c.user.uniqueId}: </strong> : null}
                     <span>{c.text}</span>
-                    {c.note ? <div style={{ fontSize: 11, color: "#98a6bd" }}>{c.note}</div> : null}
+                    {c.note ? <div style={{ fontSize: 11, color: "#bdb8ee" }}>{c.note}</div> : null}
                   </div>
                 ))
               )}
@@ -432,9 +434,9 @@ export function OnlineMobile() {
         {view === "gifts" ? (
           <section className="oa-panel" style={{ flex: 1, minHeight: 0 }}>
             <div className="oa-panel-head" style={{ padding: "7px 11px" }}>
-              <h2 style={{ fontSize: 12, textTransform: "uppercase" }}>Gift Bumps</h2>
-              <span style={{ fontSize: 11, color: "#98a6bd" }}>
-                {state.settings.giftBumpEnabled ? "ON" : "OFF"}
+              <h2 style={{ fontSize: 14 }}>Gift Bumps</h2>
+              <span style={{ fontSize: 11, color: "#bdb8ee" }}>
+                {state.settings.giftBumpEnabled ? "On" : "Off"}
               </span>
             </div>
             <div className="oa-scroll" style={{ padding: 8 }}>
@@ -449,7 +451,7 @@ export function OnlineMobile() {
                         🎁 {rec.giftCount > 1 ? `${rec.giftCount}× ` : ""}
                         {rec.giftName} ({rec.totalDiamonds.toLocaleString()} 💎)
                       </span>
-                      <span style={{ color: "#7dd3fc", fontWeight: 700 }}>
+                      <span style={{ color: "#cfc8ff", fontWeight: 700 }}>
                         {rec.gameTitle || `Waiting for ${state.settings.playCommand}…`}
                       </span>
                     </div>
