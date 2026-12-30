@@ -1968,19 +1968,25 @@ main {
 .hero-demo-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  height: 656px;
   background: #050810;
+  overflow: hidden;
 }
 
 /* LEFT STREAM COLUMN: HEADER -> UNOBSTRUCTED GAMEPLAY -> QUEUE SLOT */
 .hero-stream-col {
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
   background: #04070e;
 }
 
 .tt-live-hud {
-  padding: 9px 12px;
+  height: 46px;
+  flex-shrink: 0;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1992,7 +1998,8 @@ main {
 .hero-video-box {
   position: relative;
   width: 100%;
-  height: 255px;
+  height: 248px;
+  flex-shrink: 0;
   overflow: hidden;
   background: #070b14;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
@@ -2127,10 +2134,11 @@ main {
 /* BOTTOM QUEUE SLOT UNDERNEATH GAMEPLAY */
 .hero-queue-slot {
   position: relative;
-  min-height: 318px;
+  flex: 1 1 0;
+  height: 362px;
   padding: 12px 14px;
   display: grid;
-  place-items: center;
+  place-items: stretch;
   overflow: hidden;
   background:
     radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.06), transparent 72%),
@@ -2141,6 +2149,8 @@ main {
 .hero-popout-wrap {
   grid-area: 1 / 1;
   width: 100%;
+  height: 100%;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2150,6 +2160,7 @@ main {
 /* BEFORE: MESSY WHITE WINDOWS NOTEPAD CRAMMED BADLY AT BOTTOM */
 .hero-notepad-wrap {
   max-width: 470px;
+  margin: 0 auto;
   transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -2304,6 +2315,7 @@ main {
 
 .rp-popout {
   width: 100%;
+  height: 100%;
   padding: 10px 11px;
   border-radius: 14px;
   background: rgba(10, 16, 28, 0.96);
@@ -2312,6 +2324,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 7px;
+  overflow: hidden;
 }
 
 .rp-now-card {
@@ -2560,13 +2573,18 @@ main {
 .hero-chat-panel {
   display: flex;
   flex-direction: column;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   background: #0b111e;
   border-left: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .hero-chat-head {
-  padding: 12px 14px;
+  height: 46px;
+  flex-shrink: 0;
+  padding: 0 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
@@ -2607,7 +2625,8 @@ main {
 }
 
 .hero-chat-feed {
-  flex: 1;
+  flex: 1 1 0;
+  min-height: 0;
   padding: 12px 13px;
   display: flex;
   flex-direction: column;
@@ -2738,57 +2757,80 @@ main {
 }
 
 .hero-chat-footer {
-  padding: 10px 12px;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(6, 10, 18, 0.75);
 }
 
 .chat-warn-note {
   display: block;
+  width: 100%;
   font-size: 11.5px;
   font-weight: 700;
   color: #fda4af;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-switch-note {
   display: block;
+  width: 100%;
   font-size: 11.5px;
   font-weight: 700;
   color: #7dd3fc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chat-input-fake {
   display: block;
+  width: 100%;
   padding: 7px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.12);
   font-size: 11.5px;
   color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 860px) {
   .hero-demo-stage {
     grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .hero-stream-col {
+    height: auto;
   }
 
   .hero-video-box {
-    height: 210px;
+    height: 205px;
   }
 
   .hero-queue-slot {
-    min-height: 312px;
+    flex: none;
+    height: 356px;
     padding: 10px;
   }
 
   .hero-chat-panel {
+    height: 330px;
     border-left: 0;
     border-top: 1px solid rgba(255, 255, 255, 0.09);
   }
 
   .hero-chat-feed {
-    min-height: 195px;
-    max-height: 245px;
+    flex: 1 1 0;
+    min-height: 0;
   }
 }
 
@@ -2817,8 +2859,13 @@ main {
   }
 
   .hero-queue-slot {
-    min-height: 300px;
+    flex: none;
+    height: 368px;
     padding: 9px;
+  }
+
+  .hero-chat-panel {
+    height: 320px;
   }
 
   .tt-follow-pill {
