@@ -167,31 +167,31 @@ export const INSTALL_STEPS = [
 
 export const FAQ = [
   {
-    q: "Why does Windows show \"Windows protected your PC\" when installing?",
-    a: "New open-source apps that do not pay for an enterprise Microsoft code-signing certificate trigger Windows Defender SmartScreen until enough people install them. Click More info, then Run anyway. You can inspect 100% of the source code on GitHub before running the installer.",
+    q: "Should I use the Web App or the Windows Desktop App?",
+    a: "Use the Web App if you want zero setup on any browser (Windows, Mac, Chromebook, or mobile). Choose the Windows Desktop App if you stream long sessions on Windows and want a 100% local TikTok connection with a built-in frameless Pop-Out Window.",
   },
   {
     q: "Do I need to log into TikTok, Roblox, or any account?",
-    a: "Never. Just enter your public TikTok @username and click Connect. The app reads public live chat directly with zero TikTok login, zero Roblox login, and zero third-party accounts, and saves your queue locally on your PC.",
+    a: "Never. Just enter your public TikTok @username and click Connect. RobloxPlaytest reads public live chat with zero TikTok login, zero Roblox login, and zero paywalls.",
   },
   {
     q: "How does TikTok gift queue bumping work, and is it optional?",
-    a: "It is 100% optional. During the guided first-launch Setup Wizard (and anytime in Settings), you choose whether TikTok gifts bump the queue or keep it strictly first-come, first-served. When enabled, viewers who send gifts automatically move higher up the queue based on TikTok gift diamond weight, and gifts sent before !play are automatically credited once they enter their game. You also get a dedicated Gift Bumps dashboard section showing who gifted, their gift weight, and the exact game they want tested, plus gold gift badges on the queue, live chat feed, and mobile OBS overlay.",
+    a: "It is 100% optional and can be toggled anytime in Settings. When enabled, viewers who send gifts move higher up the queue based on TikTok gift diamond weight, and gifts sent before !play are credited automatically once they submit their game.",
+  },
+  {
+    q: "Why does Windows show \"Windows protected your PC\" on the installer?",
+    a: "Free open-source apps without a paid Microsoft signing certificate trigger SmartScreen on first download. Click More info, then Run anyway, or inspect 100% of the source code on GitHub first.",
   },
   {
     q: "What happens when someone submits an indie game that search misses?",
-    a: "It still joins the queue so nobody is left out. The dashboard and overlay mark it as Needs URL and ask that viewer to paste their Roblox link or Place ID in chat. The moment they do, the card updates with the official title and icon.",
+    a: "It still joins the queue marked as Needs URL and prompts the viewer to paste their Roblox link or Place ID in chat. The moment they do, the card updates live with the official title and icon.",
   },
   {
     q: "Can viewers spam the same game twice?",
-    a: "No. Duplicate protection checks the active game and the whole queue across chat submissions, manual adds, and history re-queues.",
+    a: "No. Duplicate protection automatically blocks the same game across chat submissions, manual adds, and history re-queues.",
   },
   {
     q: "Does it work with OBS Studio and TikTok LIVE Studio?",
-    a: "Yes. Add the overlay URL as a Browser Source, or use Pop-Out Window in the dashboard for a clean frameless window with no address bar.",
-  },
-  {
-    q: "How does one-click Roblox launch work?",
-    a: "Launch in Roblox opens the game straight in Roblox Player using its deep link, without extra browser tabs. A Web button is there when you want the game page.",
+    a: "Yes. Add your transparent overlay URL as a Browser Source (520 x 740 works great for portrait streams), or open the Pop-Out Window for a clean frameless overlay.",
   },
 ];
