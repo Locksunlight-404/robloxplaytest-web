@@ -1,0 +1,434 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+
+type DemoMode = "auto" | "before" | "after";
+type DemoPhase = "before" | "transition" | "after";
+
+const LOOP_MS = 11400;
+const BEFORE_END_MS = 3800;
+const TRANSITION_END_MS = 4650;
+const QUEUE_ADD_MS = 6200;
+const HERE_CONFIRM_MS = 8100;
+
+type ChatLine = {
+  id: string;
+  user: string;
+  color: string;
+  text: string;
+  atMs: number;
+  kind?: "spam" | "cmd" | "gift" | "here";
+  badge?: string;
+};
+
+const BEFORE_CHAT: ChatLine[] = [
+  { id: "b1", user: "@dev_kai", color: "#fb7185", text: "PLAY MY GAME TOWER OF HELL!!", atMs: 0, kind: "spam" },
+  { id: "b2", user: "@maya_builds", color: "#f59e0b", text: "pls play my game next bro!!", atMs: 350, kind: "spam" },
+  { id: "b3", user: "@dev_kai", color: "#fb7185", text: "PLAY MY GAME TOWER OF HELL!!", atMs: 900, kind: "spam" },
+  { id: "b4", user: "@zara_rb", color: "#38bdf8", text: "did u even write mine down??", atMs: 1450, kind: "spam" },
+  { id: "b5", user: "@alex_plays", color: "#a78bfa", text: "u skipped my game :(", atMs: 2050, kind: "spam" },
+  { id: "b6", user: "@dev_kai", color: "#fb7185", text: "PLAY MY GAME X PLS PLS!!", atMs: 2650, kind: "spam" },
+  { id: "b7", user: "@noah_dev", color: "#34d399", text: "check mine next!! typing 5th time", atMs: 3200, kind: "spam" },
+];
+
+const AFTER_CHAT: ChatLine[] = [
+  {
+    id: "a0",
+    user: "@chloe_gg",
+    color: "#c084fc",
+    text: "!play Adopt Me!",
+    atMs: 4650,
+    kind: "cmd",
+    badge: "Queued #2",
+  },
+  {
+    id: "a1",
+    user: "@maya_builds",
+    color: "#38bdf8",
+    text: "!play DOORS",
+    atMs: 4650,
+    kind: "cmd",
+    badge: "Queued #1",
+  },
+  {
+    id: "a2",
+    user: "@noah_dev",
+    color: "#fbbf24",
+    text: "sent Rose x30 (30 💎)",
+    atMs: 4650,
+    kind: "gift",
+    badge: "Bumped!",
+  },
+  {
+    id: "a3",
+    user: "@dev_kai",
+    color: "#38bdf8",
+    text: "!play Tower of Hell",
+    atMs: QUEUE_ADD_MS,
+    kind: "cmd",
+    badge: "Queued #4",
+  },
+  {
+    id: "a4",
+    user: "@alex_plays",
+    color: "#4ade80",
+    text: "!here",
+    atMs: HERE_CONFIRM_MS,
+    kind: "here",
+    badge: "Confirmed ✓",
+  },
+];
+
+const NOTEPAD_LINES = [
+  "throw a web",
+  "blackout district",
+  "voxel worlds trust",
+  "resist in the ocean",
+  "tower of hell pls??",
+];
+
+type QueueEntry = {
+  pos: number;
+  title: string;
+  user: string;
+  icon: string;
+  giftDiamonds?: number;
+  isNew?: boolean;
+};
+
+const BASE_QUEUE: QueueEntry[] = [
+  { pos: 1, title: "DOORS", user: "@maya_builds", icon: "/media/hero/doors.png" },
+  { pos: 2, title: "Adopt Me!", user: "@chloe_gg", icon: "/media/hero/adoptme.png" },
+  { pos: 3, title: "BedWars", user: "@noah_dev", icon: "/media/hero/bedwars.png", giftDiamonds: 30 },
+];
+
+const NEW_ENTRY: QueueEntry = {
+  pos: 4,
+  title: "Tower of Hell",
+  user: "@dev_kai",
+  icon: "/media/hero/toh.png",
+  isNew: true,
+};
+
+export function HeroLiveDemo() {
+  const [mode, setMode] = useState<DemoMode>("auto");
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncMotion = () => setReducedMotion(mq.matches);
+    const rafId = window.requestAnimationFrame(syncMotion);
+    mq.addEventListener?.("change", syncMotion);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      mq.removeEventListener?.("change", syncMotion);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (mode !== "auto" || reducedMotion) return;
+    const timer = window.setInterval(() => {
+      setElapsedMs((prev) => (prev + 100) % LOOP_MS);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [mode, reducedMotion]);
+
+  const effectiveMs =
+    mode === "before"
+      ? 3400
+      : mode === "after" || reducedMotion
+        ? 9200
+        : elapsedMs;
+
+  const phase: DemoPhase =
+    effectiveMs < BEFORE_END_MS
+      ? "before"
+      : effectiveMs < TRANSITION_END_MS
+        ? "transition"
+        : "after";
+
+  const showNewQueueItem = phase === "after" && effectiveMs >= QUEUE_ADD_MS;
+  const showHereConfirmed = phase === "after" && effectiveMs >= HERE_CONFIRM_MS;
+  const visibleBeforeChat = BEFORE_CHAT.filter((m) => effectiveMs >= m.atMs);
+  const visibleAfterChat = AFTER_CHAT.filter((m) => effectiveMs >= m.atMs);
+  const visibleQueue = showNewQueueItem ? [...BASE_QUEUE, NEW_ENTRY] : BASE_QUEUE;
+  const notepadVisibleCount =
+    phase === "before"
+      ? Math.min(NOTEPAD_LINES.length, 3 + Math.floor(effectiveMs / 1200))
+      : NOTEPAD_LINES.length;
+
+  const secondsTick = phase === "after" ? Math.floor((effectiveMs - TRANSITION_END_MS) / 1000) : 0;
+  const playTimerText = `1:${String(24 + Math.max(0, secondsTick)).padStart(2, "0")}`;
+  const progressPct = mode === "auto" && !reducedMotion ? (elapsedMs / LOOP_MS) * 100 : phase === "before" ? 33 : 100;
+
+  function selectMode(next: DemoMode) {
+    setMode(next);
+    if (next === "auto") {
+      setElapsedMs(0);
+    }
+  }
+
+  return (
+    <div className="hero-demo" data-phase={phase} data-testid="hero-live-demo">
+      {/* Top chrome bar */}
+      <div className="hero-demo-bar">
+        <div className="hero-demo-bar-left">
+          <div className="window-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <span className={`hero-phase-pill phase-${phase}`}>
+            <span className="hero-phase-dot" aria-hidden="true" />
+            {phase === "before"
+              ? "Before: Notepad & chat spam"
+              : phase === "transition"
+                ? "Replacing Notepad..."
+                : "After: RobloxPlaytest pop-out"}
+          </span>
+        </div>
+
+        <div className="hero-demo-controls" role="group" aria-label="Animation view">
+          {(["auto", "before", "after"] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`hero-demo-tab${mode === item ? " active" : ""}`}
+              aria-pressed={mode === item}
+              onClick={() => selectMode(item)}
+              data-testid={`hero-demo-mode-${item}`}
+            >
+              {item === "auto" ? "Auto" : item === "before" ? "Before" : "After"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Subtle loop progress bar */}
+      <div className="hero-demo-progress" aria-hidden="true">
+        <div
+          className={`hero-demo-progress-fill phase-${phase}`}
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      {/* Main TikTok LIVE split stage */}
+      <div className="hero-demo-stage">
+        {/* LEFT: TikTok LIVE Roblox Stream Canvas */}
+        <div className="hero-stream-canvas">
+          <Image
+            src="/media/hero/gameplay.jpg"
+            alt="Roblox parkour gameplay running on a TikTok LIVE stream"
+            fill
+            sizes="(max-width: 860px) 100vw, 680px"
+            priority
+            className="hero-stream-bg"
+          />
+          <div className="hero-stream-vignette" aria-hidden="true" />
+
+          {/* TikTok LIVE top overlay HUD */}
+          <div className="tt-live-hud">
+            <div className="tt-host-pill">
+              <span className="tt-avatar" aria-hidden="true">R</span>
+              <span className="tt-host-meta">
+                <strong>@playtester_live</strong>
+                <span>14.2K likes</span>
+              </span>
+              <span className="tt-follow-pill">+ Follow</span>
+            </div>
+            <div className="tt-viewers-pill">
+              <span className="tt-live-dot" aria-hidden="true" />
+              <span>LIVE</span>
+              <span className="tt-viewer-num">{phase === "after" ? "248" : "184"}</span>
+            </div>
+          </div>
+
+          {/* Stream gameplay caption pill (bottom-left) */}
+          <div className="tt-stream-tag" aria-hidden="true">
+            <span className="tt-stream-tag-dot" />
+            Playing Roblox · Testing viewer games
+          </div>
+
+          {/* BEFORE OVERLAY: Messy white Windows Notepad window */}
+          <div
+            className={`hero-notepad-wrap state-${phase}`}
+            aria-hidden={phase === "after"}
+          >
+            <div className="win-notepad">
+              <div className="win-notepad-titlebar">
+                <span className="win-notepad-title">queue.txt - Notepad</span>
+                <span className="win-notepad-btns" aria-hidden="true">
+                  <span>&#8211;</span>
+                  <span>&#9633;</span>
+                  <span className={`win-notepad-close${phase === "transition" ? " closing" : ""}`}>
+                    &#10005;
+                  </span>
+                </span>
+              </div>
+              <div className="win-notepad-menu" aria-hidden="true">
+                <span>File</span>
+                <span>Edit</span>
+                <span>Format</span>
+                <span>View</span>
+                <span>Help</span>
+              </div>
+              <div className="win-notepad-body">
+                <div className="win-notepad-heading">queue</div>
+                <div className="win-notepad-divider">---------------------</div>
+                {NOTEPAD_LINES.slice(0, notepadVisibleCount).map((line, i) => (
+                  <div key={line} className="win-notepad-line">
+                    {line}
+                    {i === notepadVisibleCount - 1 ? <span className="win-caret" aria-hidden="true" /> : null}
+                  </div>
+                ))}
+              </div>
+              <div className="win-notepad-sticker" aria-hidden="true">
+                STOP SPAMMING PLS!!
+              </div>
+            </div>
+
+            {phase === "transition" ? (
+              <div className="notepad-dismiss-badge" aria-hidden="true">
+                &#10005; Ditch Notepad
+              </div>
+            ) : null}
+          </div>
+
+          {/* AFTER OVERLAY: Clean RobloxPlaytest Pop-Out Window */}
+          <div
+            className={`hero-popout-wrap state-${phase}`}
+            aria-hidden={phase !== "after"}
+          >
+            <div className="rp-popout">
+              {/* Now Playing Hero */}
+              <div className={`rp-now-card${showHereConfirmed ? " confirmed-pulse" : ""}`}>
+                <Image
+                  src="/media/hero/brookhaven.png"
+                  alt="Brookhaven RP icon"
+                  width={48}
+                  height={48}
+                  className="rp-now-icon"
+                />
+                <div className="rp-now-info">
+                  <div className="rp-now-top">
+                    <span className="rp-now-badge">NOW PLAYING ✓</span>
+                    <span className="rp-timer-pill">⏱ {playTimerText}</span>
+                  </div>
+                  <div className="rp-now-title">Brookhaven RP</div>
+                  <div className="rp-now-req">
+                    <span>Requested by @alex_plays</span>
+                    {showHereConfirmed ? (
+                      <span className="rp-here-chip">!here ✓</span>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+
+              {/* Join instruction bar */}
+              <div className="rp-join-bar">
+                Type <span className="rp-cmd-chip">!play</span> followed by Game - Creator or URL
+              </div>
+
+              {/* Queue header */}
+              <div className="rp-queue-head">
+                <span>UP NEXT IN QUEUE</span>
+                <span className="rp-queue-count">{visibleQueue.length} in queue</span>
+              </div>
+
+              {/* Queue rows */}
+              <ul className="rp-queue-list">
+                {visibleQueue.map((entry) => (
+                  <li
+                    key={entry.title}
+                    className={`rp-queue-row${entry.isNew ? " is-new" : ""}`}
+                  >
+                    <span className="rp-pos">#{entry.pos}</span>
+                    <Image
+                      src={entry.icon}
+                      alt={`${entry.title} icon`}
+                      width={28}
+                      height={28}
+                      className="rp-row-icon"
+                    />
+                    <div className="rp-row-text">
+                      <span className="rp-row-title">{entry.title}</span>
+                      <span className="rp-row-user">{entry.user}</span>
+                    </div>
+                    {entry.giftDiamonds ? (
+                      <span className="rp-gift-pill">🎁 {entry.giftDiamonds} 💎</span>
+                    ) : null}
+                    {entry.isNew ? (
+                      <span className="rp-new-pill">NEW IN QUEUE</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT: Live TikTok Chat Panel */}
+        <aside className="hero-chat-panel" aria-label="Simulated TikTok LIVE chat">
+          <div className="hero-chat-head">
+            <span className="hero-chat-title">TikTok LIVE Chat</span>
+            <span className={`hero-chat-status state-${phase}`}>
+              {phase === "before"
+                ? "Chat flooded"
+                : phase === "transition"
+                  ? "Switching..."
+                  : "Auto-queued"}
+            </span>
+          </div>
+
+          <div className={`hero-chat-feed state-${phase}`}>
+            {phase === "before" ? (
+              visibleBeforeChat.map((msg) => (
+                <div key={msg.id} className="chat-msg chat-msg-spam">
+                  <span className="chat-user" style={{ color: msg.color }}>
+                    {msg.user}
+                  </span>
+                  <span className="chat-text">{msg.text}</span>
+                </div>
+              ))
+            ) : phase === "transition" ? (
+              <div className="chat-switch-notice">
+                <span className="chat-switch-spinner" aria-hidden="true" />
+                <strong>Connecting RobloxPlaytest...</strong>
+                <span>Chat commands replace manual typing</span>
+              </div>
+            ) : (
+              visibleAfterChat.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`chat-msg chat-msg-clean kind-${msg.kind ?? "cmd"}`}
+                >
+                  <div className="chat-msg-line">
+                    <span className="chat-user" style={{ color: msg.color }}>
+                      {msg.user}
+                    </span>
+                    <span className="chat-text">{msg.text}</span>
+                  </div>
+                  {msg.badge ? (
+                    <span className={`chat-badge kind-${msg.kind ?? "cmd"}`}>{msg.badge}</span>
+                  ) : null}
+                </div>
+              ))
+            )}
+          </div>
+
+          <div className={`hero-chat-footer state-${phase}`}>
+            {phase === "before" ? (
+              <span className="chat-warn-note">⚠ Streamer pausing gameplay to type into Notepad</span>
+            ) : phase === "transition" ? (
+              <span className="chat-switch-note">Loading transparent pop-out overlay...</span>
+            ) : (
+              <span className="chat-input-fake">Type !play &lt;game&gt; to join the queue...</span>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

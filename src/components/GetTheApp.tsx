@@ -98,8 +98,9 @@ export function GetTheApp() {
   return (
     <section id="get-the-app" className="section section-highlight">
       <div className="container">
-        <SectionHead tag="Get the app" title={`Download ${SITE_NAME} for Windows`}>
-          One-click Windows installer with automatic startup updates and 100% open source code on GitHub.
+        <SectionHead tag="Free & open source" title={`Use ${SITE_NAME} on Web or Windows`}>
+          100% free and open source on GitHub. Run straight in your browser or install the Windows desktop
+          app with automatic startup updates.
         </SectionHead>
 
         <div className="download-grid">
@@ -139,7 +140,7 @@ export function GetTheApp() {
               </ol>
               <div className="download-actions">
                 <Link href="/app" className="btn btn-primary btn-lg btn-block">
-                  Open Online Web App (No Download)
+                  Open Web App (No Download)
                 </Link>
                 <button
                   type="button"
@@ -166,7 +167,7 @@ export function GetTheApp() {
               {ready ? (
                 <div className="download-actions">
                   <Link href="/app" className="btn btn-primary btn-lg btn-block">
-                    Launch Online Web App (No Download)
+                    Open Web App (No Download)
                   </Link>
                   <a href={DOWNLOAD_URL} className="btn btn-secondary btn-lg btn-block" data-testid="download-btn">
                     <span aria-hidden="true">⬇</span>
