@@ -8,12 +8,22 @@ export async function POST(req: NextRequest) {
       username?: string;
       referralCode?: string;
       universeId?: number;
+      password?: string;
+      useCode?: boolean;
     };
-    const result = await signInWithUsername(
-      String(body.username ?? ""),
-      String(body.referralCode ?? ""),
-      Number(body.universeId) || undefined,
-    );
+    const result = await signInWithUsername(String(body.username ?? ""), {
+      referralCode: String(body.referralCode ?? ""),
+      universeId: Number(body.universeId) || undefined,
+      password: typeof body.password === "string" ? body.password : undefined,
+      useCode: body.useCode === true,
+    });
+    if (result.kind === "password") {
+      return NextResponse.json({
+        needsPassword: true,
+        robloxUsername: result.robloxUsername,
+        avatarUrl: result.avatarUrl,
+      });
+    }
     if (result.kind === "session") {
       const res = NextResponse.json({ profile: result.profile });
       setSessionCookie(res, result.sessionToken);

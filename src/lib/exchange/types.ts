@@ -7,6 +7,7 @@ export const STREAK_BONUS_DAYS = 5;
 export const DAILY_PLAYTEST_CAP = 5;
 export const STREAM_READY_THRESHOLD = 5;
 export const MIN_ACCOUNT_AGE_DAYS = 30;
+export const MIN_PASSWORD_LENGTH = 10;
 export const MAX_SCREENSHOT_BYTES = 220_000;
 
 export const EXCHANGE_GENRES = [
@@ -51,6 +52,7 @@ export interface ExchangeProfileDTO {
   avatarUrl: string | null;
   bioVerified: boolean;
   ownerVerified: boolean;
+  hasPassword: boolean;
   qaPoints: number;
   completedPlaytests: number;
   helpfulCount: number;

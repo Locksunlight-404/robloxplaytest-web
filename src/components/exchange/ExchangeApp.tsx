@@ -3,12 +3,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { type ChangeEvent, type ClipboardEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Brand } from "@/components/Brand";
+import { ExchangeHeader } from "@/components/exchange/ExchangeHeader";
 import { ShieldCheckIcon, TimerIcon } from "@/components/Icons";
 import {
   DIAGNOSTIC_TAGS,
   EXCHANGE_GENRES,
   MILESTONES,
+  MIN_PASSWORD_LENGTH,
   PLAYTEST_DURATION_SEC,
   POINTS_PER_PLAYTEST,
   POINTS_PER_TESTER_SLOT,
@@ -101,6 +102,116 @@ function CodeSteps({ code }: { code: ExchangeCodeDTO }) {
   );
 }
 
+function PasswordModal({
+  hasPassword,
+  username,
+  onClose,
+  onSaved,
+}: {
+  hasPassword: boolean;
+  username: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [current, setCurrent] = useState<string>("");
+  const [next, setNext] = useState<string>("");
+  const [error, setError] = useState<string>("");
+  const [saving, setSaving] = useState<boolean>(false);
+
+  async function save() {
+    setError("");
+    setSaving(true);
+    try {
+      const res = await fetch("/api/exchange/auth/password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword: next, currentPassword: current || undefined }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Could not save your password.");
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save your password.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="ex-modal-backdrop" role="dialog" aria-modal="true" aria-label="Account password">
+      <form
+        className="ex-modal"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <div className="ex-modal-head">
+          <h2>{hasPassword ? "Change your password" : "Create a password"}</h2>
+          <button type="button" className="modal-close-inline" onClick={onClose} aria-label="Close modal">
+            ✕
+          </button>
+        </div>
+        <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
+          {hasPassword
+            ? "This signs you out on your other devices."
+            : "Next time you can sign in without adding a code to your game."}
+        </p>
+        <div className="ex-alert ex-alert-error ex-modal-error">
+          <span>
+            <strong>Do not use your Roblox password.</strong> Make up a new one just for this site.
+          </span>
+        </div>
+        {error ? (
+          <div className="ex-alert ex-alert-error ex-modal-error" role="alert">
+            <span>{error}</span>
+          </div>
+        ) : null}
+        <input type="text" autoComplete="username" value={username} readOnly hidden />
+        {hasPassword ? (
+          <div className="ex-field">
+            <label htmlFor="ex-current-pass">
+              Current password (leave blank if you just signed in with a game code)
+            </label>
+            <input
+              id="ex-current-pass"
+              type="password"
+              autoComplete="current-password"
+              className="ex-input"
+              value={current}
+              onChange={(e) => setCurrent(e.target.value)}
+            />
+          </div>
+        ) : null}
+        <div className="ex-field">
+          <label htmlFor="ex-new-pass">New password ({MIN_PASSWORD_LENGTH}+ characters)</label>
+          <input
+            id="ex-new-pass"
+            type="password"
+            autoComplete="new-password"
+            className="ex-input"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+          />
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+            {hasPassword ? "Cancel" : "Not now"}
+          </button>
+          <button
+            type="submit"
+            className="btn btn-primary btn-lg"
+            style={{ flex: 1 }}
+            disabled={saving || next.length < MIN_PASSWORD_LENGTH}
+            data-testid="password-save"
+          >
+            {saving ? "Saving..." : "Save password"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 export function ExchangeApp() {
   const [tab, setTab] = useState<WorkspaceTab>("pool");
   const [genre, setGenre] = useState<string>("All");
@@ -122,6 +233,10 @@ export function ExchangeApp() {
     avatarUrl: string | null;
     games: Array<{ universeId: number; name: string }>;
   } | null>(null);
+
+  const [passwordFor, setPasswordFor] = useState<{ username: string; avatarUrl: string | null } | null>(null);
+  const [passwordInput, setPasswordInput] = useState<string>("");
+  const [passwordModalOpen, setPasswordModalOpen] = useState<boolean>(false);
 
   // Active playtest submission form
   const [screenshotDataUrl, setScreenshotDataUrl] = useState<string>("");
@@ -196,16 +311,20 @@ export function ExchangeApp() {
     setModalError("");
     setErrorMsg("");
     setSignInCode(null);
+    setPasswordFor(null);
+    setPasswordInput("");
     setAuthModalOpen(true);
   }
 
   function closeAuthModal() {
     setModalError("");
     setSignInCode(null);
+    setPasswordFor(null);
+    setPasswordInput("");
     setAuthModalOpen(false);
   }
 
-  async function handleSignIn(universeId?: number) {
+  async function handleSignIn(options: { universeId?: number; password?: string; useCode?: boolean } = {}) {
     setModalError("");
     setErrorMsg("");
     setBusy(true);
@@ -216,10 +335,11 @@ export function ExchangeApp() {
       const res = await fetch("/api/exchange/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: usernameInput, referralCode, universeId }),
+        body: JSON.stringify({ username: usernameInput, referralCode, ...options }),
       });
       const data = (await res.json()) as {
         needsCode?: boolean;
+        needsPassword?: boolean;
         code?: ExchangeCodeDTO;
         robloxUsername?: string;
         avatarUrl?: string | null;
@@ -227,7 +347,16 @@ export function ExchangeApp() {
         error?: string;
       };
       if (!res.ok) throw new Error(data.error || "Could not sign in.");
+      if (data.needsPassword) {
+        setPasswordFor({
+          username: data.robloxUsername || usernameInput,
+          avatarUrl: data.avatarUrl ?? null,
+        });
+        return;
+      }
       if (data.needsCode && data.code) {
+        setPasswordFor(null);
+        setPasswordInput("");
         setSignInCode({
           code: data.code,
           robloxUsername: data.robloxUsername || usernameInput,
@@ -237,7 +366,11 @@ export function ExchangeApp() {
         return;
       }
       closeAuthModal();
-      setSuccessMsg("You're in! Pick a game below to start your first 8-minute QA playtest.");
+      setSuccessMsg(
+        options.password
+          ? "Signed in. Welcome back!"
+          : "You're in! Pick a game below to start your first 8-minute QA playtest.",
+      );
       await loadOverview(genre);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : "Could not sign in.");
@@ -251,11 +384,12 @@ export function ExchangeApp() {
     setBusy(true);
     try {
       const res = await fetch("/api/exchange/auth/verify", { method: "POST" });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; profile?: { hasPassword: boolean } };
       if (!res.ok) throw new Error(data.error || "Verification failed.");
       closeAuthModal();
       setSuccessMsg("Signed in! You can delete the code from your game description now.");
       await loadOverview(genre);
+      if (!data.profile?.hasPassword) setPasswordModalOpen(true);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : "Verification failed.");
     } finally {
@@ -439,7 +573,7 @@ export function ExchangeApp() {
     setBusy(true);
     try {
       const res = await fetch("/api/exchange/games/verify", { method: "POST" });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; canCreatePassword?: boolean };
       if (!res.ok) throw new Error(data.error || "Could not verify your game.");
       setListingCode(null);
       setGameUrlInput("");
@@ -448,6 +582,7 @@ export function ExchangeApp() {
       setGameCheckQInput("");
       setSuccessMsg("Verified and live in the pool! You can delete the code from your game description now.");
       await loadOverview(genre);
+      if (data.canCreatePassword) setPasswordModalOpen(true);
     } catch (err) {
       setListingError(err instanceof Error ? err.message : "Could not verify your game.");
     } finally {
@@ -521,55 +656,13 @@ export function ExchangeApp() {
 
   return (
     <div className="ex-shell">
-      <header className="ex-topbar">
-        <div className="container ex-topbar-inner">
-          <div className="ex-topbar-left">
-            <Link href="/" className="brand-link" aria-label="RobloxPlaytest home">
-              <Brand subtitle="Peer QA Exchange" />
-            </Link>
-            <nav className="ex-subnav" aria-label="RobloxPlaytest apps">
-              <Link href="/">Overview</Link>
-              <Link href="/app">TikTok LIVE Queue</Link>
-              <Link href="/exchange" className="active">
-                Peer QA Exchange
-              </Link>
-            </nav>
-          </div>
-
-          <div className="ex-topbar-right">
-            {profile ? (
-              <>
-                <div className="ex-user-chip">
-                  {profile.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={profile.avatarUrl} alt="" className="ex-user-avatar" />
-                  ) : null}
-                  <strong>@{profile.robloxUsername}</strong>
-                  {profile.ownerVerified ? (
-                    <span className="ex-owner-pill" title="Verified Roblox creator">
-                      Verified Creator ✓
-                    </span>
-                  ) : null}
-                  <span className="ex-pts-pill">{profile.qaPoints} pts</span>
-                </div>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
-                  Sign out
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => openAuthModal()}
-                data-testid="exchange-verify-btn"
-              >
-                <span className="ex-cta-desktop">Sign In / Join</span>
-                <span className="ex-cta-mobile">Sign In</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <ExchangeHeader
+        profile={profile}
+        loading={loading}
+        onSignIn={openAuthModal}
+        onPassword={() => setPasswordModalOpen(true)}
+        onSignOut={() => void handleLogout()}
+      />
 
       <main className="container ex-main">
         {/* HERO BANNER */}
@@ -579,8 +672,6 @@ export function ExchangeApp() {
             <h1>Playtest 1 indie game. Unlock real devs testing yours.</h1>
             <p className="ex-hero-sub">
               Trade structured 8-minute playtests and real bug/UX feedback with fellow Roblox creators.
-              Earn <strong>5 verified playtests</strong> to unlock the <strong>Stream-Ready</strong> badge
-              for RobloxPlaytest TikTok LIVE spotlights.
             </p>
             <div className="ex-algo-note">
               <ShieldCheckIcon size={16} />
@@ -944,7 +1035,7 @@ export function ExchangeApp() {
               <div className="ex-empty">
                 <h2 style={{ margin: "0 0 8px", color: "var(--text)" }}>Sign in with your Roblox username</h2>
                 <p style={{ margin: "0 0 16px", fontSize: 14 }}>
-                  Just your Roblox username. No password or passcode. Accounts must be 30+ days old.
+                  Start with just your Roblox username. We never ask for your Roblox password. Accounts must be 30+ days old.
                 </p>
                 <button
                   type="button"
@@ -1339,7 +1430,7 @@ export function ExchangeApp() {
         >
           <div className="ex-modal">
             <div className="ex-modal-head">
-              <h2>{signInCode ? "Confirm it's you" : "Sign in to QA Exchange"}</h2>
+              <h2>{signInCode ? "Confirm it's you" : passwordFor ? "Welcome back" : "Sign in to QA Exchange"}</h2>
               <button
                 type="button"
                 className="modal-close-inline"
@@ -1389,7 +1480,7 @@ export function ExchangeApp() {
                       className="ex-select"
                       value={signInCode.code.universeId}
                       disabled={busy}
-                      onChange={(e) => void handleSignIn(Number(e.target.value))}
+                      onChange={(e) => void handleSignIn({ universeId: Number(e.target.value) })}
                     >
                       {signInCode.games.map((g) => (
                         <option key={g.universeId} value={g.universeId}>
@@ -1425,10 +1516,62 @@ export function ExchangeApp() {
                   </button>
                 </div>
               </>
+            ) : passwordFor ? (
+              <form
+                style={{ display: "contents" }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (passwordInput && !busy) void handleSignIn({ password: passwordInput });
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {passwordFor.avatarUrl ? (
+                    <Image
+                      src={passwordFor.avatarUrl}
+                      alt=""
+                      width={38}
+                      height={38}
+                      unoptimized
+                      style={{ borderRadius: "50%" }}
+                    />
+                  ) : null}
+                  <strong>@{passwordFor.username}</strong>
+                </div>
+                <input type="text" autoComplete="username" value={passwordFor.username} readOnly hidden />
+                <div className="ex-field">
+                  <label htmlFor="ex-signin-pass">QA Exchange password (not your Roblox password)</label>
+                  <input
+                    id="ex-signin-pass"
+                    type="password"
+                    autoComplete="current-password"
+                    className="ex-input"
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-lg"
+                  disabled={!passwordInput || busy}
+                  data-testid="auth-password-submit"
+                >
+                  {busy ? "Checking..." : "Sign In"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={busy}
+                  onClick={() => void handleSignIn({ useCode: true })}
+                  data-testid="auth-use-code"
+                >
+                  Forgotten it? Use a game code instead
+                </button>
+              </form>
             ) : (
               <>
                 <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
-                  Just your Roblox username. We never ask for a password. Accounts must be 30+ days old.
+                  Start with just your Roblox username. We never ask for your Roblox password. Accounts must be
+                  30+ days old.
                 </p>
                 <div className="ex-field">
                   <label htmlFor="ex-signin-user">Roblox Username</label>
@@ -1461,6 +1604,19 @@ export function ExchangeApp() {
             )}
           </div>
         </div>
+      ) : null}
+
+      {passwordModalOpen && profile ? (
+        <PasswordModal
+          hasPassword={profile.hasPassword}
+          username={profile.robloxUsername}
+          onClose={() => setPasswordModalOpen(false)}
+          onSaved={() => {
+            setPasswordModalOpen(false);
+            setSuccessMsg("Password saved. Use it with your username next time you sign in.");
+            void loadOverview(genre);
+          }}
+        />
       ) : null}
     </div>
   );

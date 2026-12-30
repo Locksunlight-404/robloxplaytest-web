@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { promisify } from "node:util";
 import type { NextRequest } from "next/server";
 import { searchRobloxGames } from "@/lib/online/roblox";
 import { createAdminSupabase, hashSecret } from "@/lib/online/supabase";
@@ -16,6 +17,7 @@ import {
   EXCHANGE_GENRES,
   MAX_SCREENSHOT_BYTES,
   MIN_ACCOUNT_AGE_DAYS,
+  MIN_PASSWORD_LENGTH,
   PLAYTEST_DURATION_SEC,
   POINTS_PER_PLAYTEST,
   POINTS_PER_TESTER_SLOT,
@@ -34,6 +36,14 @@ export const EXCHANGE_COOKIE_NAME = "rpx_session";
 export const CHALLENGE_COOKIE_NAME = "rpx_challenge";
 export const SESSION_TTL_SEC = 90 * 24 * 60 * 60;
 export const CHALLENGE_TTL_SEC = 20 * 60;
+const PASSWORD_MAX_ATTEMPTS = 5;
+const PASSWORD_LOCK_MIN = 15;
+const PASSWORD_RESET_WINDOW_MIN = 30;
+const scrypt = promisify(crypto.scrypt) as (
+  password: string,
+  salt: string,
+  keylen: number,
+) => Promise<Buffer>;
 
 function getServerAdminSecret(): string {
   const secret = (process.env.ADMIN_SECRET ?? "").trim();
@@ -77,6 +87,9 @@ interface ProfileRow {
   bio_verified: boolean;
   owner_verified: boolean;
   claim_locked: boolean;
+  passcode_hash: string | null;
+  password_failed_count: number;
+  password_locked_until: string | null;
   qa_points: number;
   completed_playtests: number;
   helpful_count: number;
@@ -186,6 +199,7 @@ function mapProfile(row: ProfileRow, dailyCompletedCount: number): ExchangeProfi
     avatarUrl: row.avatar_url,
     bioVerified: Boolean(row.bio_verified),
     ownerVerified: Boolean(row.owner_verified),
+    hasPassword: hasPassword(row),
     qaPoints: Number(row.qa_points),
     completedPlaytests: Number(row.completed_playtests),
     helpfulCount: Number(row.helpful_count),
@@ -281,13 +295,122 @@ async function autoApproveStaleReports(): Promise<void> {
     .lt("submitted_at", cutoff);
 }
 
-async function createSession(profileId: string): Promise<string> {
+/** Retired passcodes are stored as "disabled", which is never a valid hash. */
+function hasPassword(row: ProfileRow): boolean {
+  return Boolean(row.passcode_hash?.includes(":"));
+}
+
+async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString("hex");
+  return `${salt}:${(await scrypt(password, salt, 64)).toString("hex")}`;
+}
+
+async function passwordMatches(password: string, stored: string): Promise<boolean> {
+  const [salt, keyHex] = stored.split(":");
+  if (!salt || !keyHex) return false;
+  const expected = Buffer.from(keyHex, "hex");
+  const actual = await scrypt(password, salt, 64);
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+/**
+ * Counts the attempt before checking it, so guesses sent at the same time cannot
+ * slip past the limit. A game code still works while passwords are locked.
+ */
+async function checkPassword(row: ProfileRow, password: string): Promise<void> {
+  if (!hasPassword(row)) throw new Error("That account has no password. Use a game code instead.");
+  const locked = `Too many attempts. Wait ${PASSWORD_LOCK_MIN} minutes, or use a game code instead.`;
+  if (row.password_locked_until && Date.parse(row.password_locked_until) > Date.now()) {
+    throw new Error(locked);
+  }
+  const sb = getExchangeDb();
+  const attempts = Number(row.password_failed_count) + 1;
+  const lockNow = attempts >= PASSWORD_MAX_ATTEMPTS;
+  const { data: counted } = await sb
+    .from("exchange_profiles")
+    .update({
+      password_failed_count: lockNow ? 0 : attempts,
+      password_locked_until: lockNow
+        ? new Date(Date.now() + PASSWORD_LOCK_MIN * 60 * 1000).toISOString()
+        : null,
+    })
+    .eq("id", row.id)
+    .eq("password_failed_count", row.password_failed_count)
+    .select("id");
+  if (counted?.length !== 1) throw new Error("Please wait a moment and try again.");
+
+  if (password.length > 200 || !(await passwordMatches(password, row.passcode_hash ?? ""))) {
+    throw new Error(lockNow ? locked : "Wrong password. Try again, or use a game code instead.");
+  }
+  await sb
+    .from("exchange_profiles")
+    .update({ password_failed_count: 0, password_locked_until: null })
+    .eq("id", row.id);
+}
+
+/**
+ * Only verified accounts can have a password. Changing one needs the old password,
+ * or a sign-in with a game code in the last half hour. Other devices are signed out.
+ */
+export async function setAccountPassword(
+  profileRow: ProfileRow,
+  rawToken: string | undefined,
+  newPassword: string,
+  currentPassword?: string,
+) {
+  if (!profileRow.owner_verified) throw new Error("Verify one of your own games first.");
+  if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > 200) {
+    throw new Error(`Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+  }
+  if (newPassword.toLowerCase().includes(profileRow.roblox_username.toLowerCase())) {
+    throw new Error("Do not put your username in your password.");
+  }
+
+  const sb = getExchangeDb();
+  const tokenHash = hashSecret(rawToken ?? "");
+  if (hasPassword(profileRow)) {
+    const { data: session } = await sb
+      .from("exchange_sessions")
+      .select("token_hash")
+      .eq("token_hash", tokenHash)
+      .eq("via_code", true)
+      .gt("created_at", new Date(Date.now() - PASSWORD_RESET_WINDOW_MIN * 60 * 1000).toISOString())
+      .maybeSingle();
+    if (!session) {
+      if (!currentPassword) {
+        throw new Error("Enter your current password. Forgotten it? Sign out, then sign in with a game code.");
+      }
+      await checkPassword(profileRow, currentPassword);
+    }
+  }
+
+  const { data, error } = await sb
+    .from("exchange_profiles")
+    .update({
+      passcode_hash: await hashPassword(newPassword),
+      password_failed_count: 0,
+      password_locked_until: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", profileRow.id)
+    .select("id");
+  if (error || data?.length !== 1) throw new Error("Could not save your password. Please try again.");
+
+  await sb
+    .from("exchange_sessions")
+    .delete()
+    .eq("profile_id", profileRow.id)
+    .neq("token_hash", tokenHash);
+}
+
+async function createSession(profileId: string, viaCode = false): Promise<string> {
   const token = crypto.randomBytes(32).toString("hex");
   const { error } = await getExchangeDb()
     .from("exchange_sessions")
     .insert({
       token_hash: hashSecret(token),
       profile_id: profileId,
+      via_code: viaCode,
       expires_at: new Date(Date.now() + SESSION_TTL_SEC * 1000).toISOString(),
     });
   if (error) throw new Error("Could not sign in right now. Please try again.");
@@ -420,12 +543,28 @@ async function redeemChallenge(
  */
 export async function signInWithUsername(
   rawUsername: string,
-  rawReferralCode?: string,
-  universeId?: number,
+  options: { referralCode?: string; universeId?: number; password?: string; useCode?: boolean } = {},
 ) {
+  const { universeId } = options;
   const user = await lookupEligibleUser(rawUsername);
   const sb = getExchangeDb();
   const protectedProfile = await findProtectedProfile(user.id);
+
+  if (protectedProfile && hasPassword(protectedProfile) && !options.useCode && !universeId) {
+    if (!options.password) {
+      return {
+        kind: "password" as const,
+        robloxUsername: user.name,
+        avatarUrl: user.avatarUrl,
+      };
+    }
+    await checkPassword(protectedProfile, options.password);
+    return {
+      kind: "session" as const,
+      sessionToken: await createSession(protectedProfile.id),
+      profile: mapProfile(protectedProfile, await getDailyPlaytestCount(protectedProfile.id)),
+    };
+  }
 
   if (protectedProfile) {
     const [games, listedRes] = await Promise.all([
@@ -459,7 +598,7 @@ export async function signInWithUsername(
   }
 
   let referredById: string | null = null;
-  const refClean = (rawReferralCode ?? "").trim().toUpperCase();
+  const refClean = (options.referralCode ?? "").trim().toUpperCase();
   if (refClean) {
     const { data: referrer } = await sb
       .from("exchange_profiles")
@@ -511,15 +650,27 @@ export async function completeSignIn(rawSecret: string | undefined) {
     .single();
   if (error || !data) throw new Error("Could not finish signing in. Please try again.");
 
-  await sb
+  // The account is proven, so any listed game Roblox says it created is proven too.
+  const { data: unproven } = await sb
     .from("exchange_games")
-    .update({ ownership_verified: true, updated_at: nowIso })
+    .select("id, universe_id")
     .eq("owner_profile_id", challenge.profile_id)
-    .eq("universe_id", universe.id);
+    .eq("ownership_verified", false)
+    .limit(10);
+  await Promise.all(
+    (unproven ?? []).map(async (game) => {
+      const listed = await fetchRobloxUniverse(Number(game.universe_id));
+      if (listed?.creator.type !== "User" || listed.creator.id !== universe.creator.id) return;
+      await sb
+        .from("exchange_games")
+        .update({ ownership_verified: true, updated_at: nowIso })
+        .eq("id", game.id);
+    }),
+  );
 
   const profile = data as ProfileRow;
   return {
-    sessionToken: await createSession(profile.id),
+    sessionToken: await createSession(profile.id, true),
     profile: mapProfile(profile, await getDailyPlaytestCount(profile.id)),
   };
 }
@@ -1158,7 +1309,11 @@ export async function completeGameListing(profileRow: ProfileRow, rawSecret: str
           .select("*")
           .single();
     if (error || !saved) throw new Error("Could not list your game.");
-    return { game: mapGame(saved as GameRow), remainingPoints: points - cost };
+    return {
+      game: mapGame(saved as GameRow),
+      remainingPoints: points - cost,
+      canCreatePassword: universe.creator.type === "User" && !hasPassword(profileRow),
+    };
   } catch (err) {
     await refundPoints(profileRow.id, cost);
     const reason = err instanceof Error ? err.message : "Could not list your game.";
