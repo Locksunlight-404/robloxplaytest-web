@@ -2475,40 +2475,62 @@ main {
 }
 
 .rp-queue-list {
+  --row-h: 36px;
+  --row-step: 41px;
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  height: calc(var(--row-step) * 3 + var(--row-h));
+  flex-shrink: 0;
 }
 
 .rp-queue-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--row-h);
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 8px;
+  padding: 0 8px;
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 255, 255, 0.09);
+  transform: translate3d(0, calc(var(--slot, 0) * var(--row-step)), 0);
+  opacity: 1;
+  z-index: 1;
+  transition:
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+  will-change: transform;
+}
+
+.rp-queue-row.is-hidden {
+  opacity: 0;
+  transform: translate3d(0, calc(var(--slot, 3) * var(--row-step) + 12px), 0) scale(0.96);
+  pointer-events: none;
 }
 
 .rp-queue-row.is-new {
   background: rgba(56, 189, 248, 0.15);
   border-color: rgba(56, 189, 248, 0.55);
   box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
-  animation: rowSlideIn 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@keyframes rowSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.rp-queue-row.is-bumped {
+  z-index: 3;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.24), rgba(245, 158, 11, 0.09));
+  border-color: rgba(251, 191, 36, 0.72);
+  box-shadow: 0 6px 22px rgba(245, 158, 11, 0.28), 0 0 0 1px rgba(251, 191, 36, 0.25);
+}
+
+.rp-queue-row.is-bump-fresh {
+  box-shadow: 0 8px 26px rgba(245, 158, 11, 0.46), 0 0 0 2px rgba(251, 191, 36, 0.5);
 }
 
 @keyframes popIn {
@@ -2529,6 +2551,11 @@ main {
   color: #38bdf8;
   text-align: center;
   flex-shrink: 0;
+  transition: color 0.3s ease;
+}
+
+.rp-pos.pos-gold {
+  color: #fde68a;
 }
 
 .rp-row-icon {
@@ -3130,11 +3157,12 @@ main {
   }
 
   .rp-queue-list {
-    gap: 3.5px;
+    --row-h: 29px;
+    --row-step: 33px;
   }
 
   .rp-queue-row {
-    padding: 3.5px 6px;
+    padding: 0 6px;
     gap: 6px;
     border-radius: 7px;
   }
@@ -3262,9 +3290,14 @@ main {
   .hero-stream-bg,
   .win-caret,
   .chat-switch-spinner,
-  .rp-queue-row.is-new,
   .rp-here-chip,
   .chat-msg {
     animation: none !important;
+  }
+
+  .rp-queue-row,
+  .hero-notepad-wrap,
+  .hero-popout-wrap {
+    transition: none !important;
   }
 }
