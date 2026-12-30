@@ -192,7 +192,7 @@ export function ActiveTest({
       <div role="timer" aria-label="Time left to play">
         <div className="ex-timer-line">
           <span>2. Play for 8 minutes</span>
-          <strong>{!opened ? "Starts when you open it" : remainingSec > 0 ? `${formatClock(remainingSec)} left` : "Done ✓"}</strong>
+          <strong>{!opened ? "Not started" : remainingSec > 0 ? `${formatClock(remainingSec)} left` : "Done ✓"}</strong>
         </div>
         <div className="ex-progress-track">
           <div className="ex-progress-fill" style={{ width: `${donePct}%` }} />
