@@ -248,11 +248,24 @@ main {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 28px;
+  gap: 24px;
 }
 
-.hero-copy {
+.hero-head {
+  order: 1;
   max-width: 920px;
+}
+
+.hero-body {
+  order: 2;
+  max-width: 920px;
+}
+
+.hero-stage {
+  order: 3;
+  width: 100%;
+  max-width: 1040px;
+  scroll-margin-top: 86px;
 }
 
 .eyebrow {
@@ -295,7 +308,7 @@ main {
 }
 
 .hero-sub {
-  margin: 18px auto 0;
+  margin: 0 auto;
   max-width: 680px;
   color: #cbd5e1;
   font-size: clamp(16px, 2vw, 18.5px);
@@ -347,11 +360,7 @@ main {
   background: var(--amber);
 }
 
-.hero-stage {
-  width: 100%;
-  max-width: 1040px;
-  scroll-margin-top: 86px;
-}
+/* (hero-stage ordering defined above) */
 
 /* BROWSER BEZEL */
 .browser-frame {
@@ -1965,6 +1974,15 @@ main {
   background: linear-gradient(90deg, #38bdf8, #4ade80);
 }
 
+.hero-phone-shell {
+  display: contents;
+}
+
+.hero-phone-notch,
+.hero-phone-homebar {
+  display: none;
+}
+
 .hero-demo-stage {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
@@ -2834,9 +2852,81 @@ main {
   }
 }
 
-@media (max-width: 580px) {
+/* MOBILE PORTRAIT PHONE SCREEN MODE: ANIMATION UNDER TITLE, BEFORE DESCRIPTION & BUTTONS */
+@media (max-width: 768px) {
+  .hero {
+    padding: 24px 0 48px;
+  }
+
+  .hero-inner {
+    gap: 18px;
+  }
+
+  .hero-head {
+    order: 1;
+  }
+
+  .hero-stage {
+    order: 2;
+    max-width: 356px;
+  }
+
+  .hero-body {
+    order: 3;
+    width: 100%;
+  }
+
+  .eyebrow {
+    font-size: 11.5px;
+    padding: 5px 12px;
+    margin-bottom: 12px;
+  }
+
+  .hero h1 {
+    font-size: clamp(26px, 7vw, 34px);
+  }
+
+  .hero-sub {
+    font-size: 15px;
+  }
+
+  .hero-actions {
+    margin-top: 18px;
+  }
+
+  .trust-pills {
+    margin-top: 18px;
+    gap: 8px 14px;
+    font-size: 12.5px;
+  }
+
+  .stage-caption {
+    margin-top: 10px;
+    font-size: 12px;
+  }
+
+  /* Turn demo wrapper into clean controls + portrait smartphone screen */
+  .hero-demo {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .hero-demo[data-phase="before"],
+  .hero-demo[data-phase="after"] {
+    border-color: transparent;
+    box-shadow: none;
+  }
+
   .hero-demo-bar {
-    padding: 8px 10px;
+    min-height: 0;
+    padding: 0 0 10px;
+    background: transparent;
+    border: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
   }
 
   .hero-demo-bar-left .window-dots {
@@ -2845,68 +2935,326 @@ main {
 
   .hero-phase-pill {
     font-size: 11px;
-    padding: 4px 9px;
+    padding: 4px 10px;
   }
 
   .hero-demo-tab {
-    padding: 6px 10px;
-    min-height: 34px;
+    padding: 5px 10px;
+    min-height: 30px;
     font-size: 11.5px;
   }
 
-  .hero-video-box {
-    height: 185px;
+  .hero-demo-progress {
+    display: none;
   }
 
-  .hero-queue-slot {
-    flex: none;
-    height: 368px;
-    padding: 9px;
+  /* Sleek portrait smartphone bezel */
+  .hero-phone-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-radius: 30px;
+    overflow: hidden;
+    background: #04070e;
+    border: 3px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 42px rgba(56, 189, 248, 0.14);
+    transition: border-color 0.35s ease, box-shadow 0.35s ease;
   }
 
-  .hero-chat-panel {
-    height: 320px;
+  .hero-demo[data-phase="before"] .hero-phone-shell {
+    border-color: rgba(244, 63, 94, 0.45);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 36px rgba(244, 63, 94, 0.16);
+  }
+
+  .hero-demo[data-phase="after"] .hero-phone-shell {
+    border-color: rgba(34, 197, 94, 0.55);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65), 0 0 44px rgba(34, 197, 94, 0.2);
+  }
+
+  .hero-phone-notch {
+    height: 26px;
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #050811;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+    flex-shrink: 0;
+  }
+
+  .hero-phone-island {
+    width: 72px;
+    height: 12px;
+    border-radius: 999px;
+    background: #000000;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .hero-phone-homebar {
+    height: 16px;
+    display: grid;
+    place-items: center;
+    background: #050811;
+    flex-shrink: 0;
+  }
+
+  .hero-phone-homebar span {
+    width: 96px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .tt-live-hud {
+    height: 38px;
+    padding: 0 10px;
+  }
+
+  .tt-avatar {
+    width: 22px;
+    height: 22px;
+    font-size: 10.5px;
+  }
+
+  .tt-host-meta strong {
+    font-size: 11px;
+  }
+
+  .tt-host-meta span {
+    font-size: 9px;
   }
 
   .tt-follow-pill {
     display: none;
   }
 
+  .tt-viewers-pill {
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
+
+  .hero-video-box {
+    height: 146px;
+  }
+
   .tt-stream-tag {
     left: 8px;
-    bottom: 8px;
-    font-size: 10.5px;
-    padding: 4px 8px;
+    bottom: 7px;
+    font-size: 10px;
+    padding: 3px 8px;
   }
 
-  .rp-popout {
-    padding: 9px;
-    gap: 6px;
+  .hero-queue-slot {
+    flex: none;
+    height: 284px;
+    padding: 7px 8px;
   }
 
-  .rp-now-icon {
-    width: 38px;
-    height: 38px;
-  }
-
-  .rp-now-title {
-    font-size: 13px;
-  }
-
-  .rp-join-bar {
-    font-size: 10.5px;
+  .win-notepad-titlebar {
     padding: 4px 7px;
+    font-size: 10px;
   }
 
-  .rp-row-text {
-    flex-direction: column;
-    gap: 1px;
+  .win-notepad-menu {
+    padding: 2px 7px;
+    font-size: 9.5px;
+    gap: 8px;
   }
 
   .win-notepad-body {
-    min-height: 178px;
+    min-height: 152px;
+    font-size: 11px;
+    line-height: 1.45;
+    padding: 7px 9px 14px;
+  }
+
+  .win-notepad-sticker {
+    font-size: 9.5px;
+    padding: 3px 7px;
+    right: 7px;
+    bottom: 7px;
+  }
+
+  .rp-popout {
+    padding: 7px 8px;
+    gap: 5px;
+    border-radius: 12px;
+  }
+
+  .rp-now-card {
+    padding: 5px 7px;
+    gap: 7px;
+    border-radius: 9px;
+  }
+
+  .rp-now-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+  }
+
+  .rp-now-badge,
+  .rp-timer-pill {
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+
+  .rp-now-title {
     font-size: 12px;
-    padding: 9px 11px 16px;
+  }
+
+  .rp-now-req {
+    font-size: 9.5px;
+  }
+
+  .rp-here-chip {
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+
+  .rp-join-bar {
+    font-size: 9.5px;
+    padding: 3px 6px;
+    border-radius: 6px;
+  }
+
+  .rp-queue-head {
+    font-size: 9px;
+  }
+
+  .rp-queue-count {
+    font-size: 9px;
+    padding: 1px 6px;
+  }
+
+  .rp-queue-list {
+    gap: 3.5px;
+  }
+
+  .rp-queue-row {
+    padding: 3.5px 6px;
+    gap: 6px;
+    border-radius: 7px;
+  }
+
+  .rp-pos {
+    width: 16px;
+    font-size: 10px;
+  }
+
+  .rp-row-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+
+  .rp-row-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .rp-row-title {
+    font-size: 10.5px;
+  }
+
+  .rp-row-user {
+    font-size: 9px;
+  }
+
+  .rp-gift-pill,
+  .rp-new-pill {
+    font-size: 8px;
+    padding: 1.5px 5px;
+  }
+
+  /* Compact TikTok LIVE phone chat ticker at bottom of phone screen */
+  .hero-chat-panel {
+    height: 124px;
+    border-left: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: #060a14;
+  }
+
+  .hero-chat-head {
+    display: none;
+  }
+
+  .hero-chat-feed {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 6px 8px;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .chat-msg {
+    padding: 4px 7px;
+    border-radius: 7px;
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+
+  .chat-msg-clean {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .chat-msg-line {
+    min-width: 0;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chat-badge {
+    font-size: 8.5px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+  }
+
+  .chat-switch-notice {
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .chat-switch-notice strong {
+    font-size: 11px;
+  }
+
+  .chat-switch-notice span {
+    font-size: 10px;
+  }
+
+  .chat-switch-spinner {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hero-chat-footer {
+    height: 36px;
+    padding: 0 8px;
+  }
+
+  .chat-warn-note,
+  .chat-switch-note {
+    font-size: 10px;
+  }
+
+  .chat-input-fake {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 580px) {
+  .hero-stage {
+    max-width: 336px;
   }
 }
 

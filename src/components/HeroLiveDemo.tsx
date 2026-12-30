@@ -214,8 +214,15 @@ export function HeroLiveDemo() {
         />
       </div>
 
-      {/* Main TikTok LIVE split stage */}
-      <div className="hero-demo-stage">
+      {/* Main TikTok LIVE split stage (becomes portrait phone screen on mobile) */}
+      <div className="hero-phone-shell">
+        <div className="hero-phone-notch" aria-hidden="true">
+          <span className="hero-phone-time">9:41</span>
+          <span className="hero-phone-island" />
+          <span className="hero-phone-signal">5G</span>
+        </div>
+
+        <div className="hero-demo-stage">
         {/* LEFT: Stacked TikTok LIVE Stream (Header -> Unobstructed Gameplay -> Queue Slot) */}
         <div className="hero-stream-col">
           {/* TikTok LIVE top header bar (above gameplay, never covering it) */}
@@ -432,6 +439,10 @@ export function HeroLiveDemo() {
             )}
           </div>
         </aside>
+        </div>
+        <div className="hero-phone-homebar" aria-hidden="true">
+          <span />
+        </div>
       </div>
     </div>
   );

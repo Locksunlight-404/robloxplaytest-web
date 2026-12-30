@@ -14,7 +14,7 @@ export function Hero() {
   return (
     <section className="hero">
       <div className="container hero-inner">
-        <div className="hero-copy">
+        <div className="hero-head">
           <div className="eyebrow">
             <span className="eyebrow-dot" />
             100% Free &amp; Open Source · Web, Windows &amp; GitHub
@@ -23,6 +23,9 @@ export function Hero() {
             Turn TikTok LIVE chat into an{" "}
             <span className="gradient-text">automatic Roblox playtest queue</span>
           </h1>
+        </div>
+
+        <div className="hero-body">
           <p className="hero-sub">
             Completely free and open source on GitHub, with no paywalls, no subscriptions, and no TikTok
             login. Run it straight in your browser or install the Windows desktop app, enter your TikTok{" "}
