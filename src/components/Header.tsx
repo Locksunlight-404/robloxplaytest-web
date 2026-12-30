@@ -8,6 +8,7 @@ const NAV = [
   { href: "#features", label: "Features" },
   { href: "#preview", label: "Preview" },
   { href: "#get-the-app", label: "Download" },
+  { href: "/exchange", label: "QA Exchange" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -20,11 +21,17 @@ export function Header() {
         </a>
 
         <nav className="site-nav" aria-label="Primary">
-          {NAV.map((item) => (
-            <a key={item.href} href={item.href}>
-              {item.label}
-            </a>
-          ))}
+          {NAV.map((item) =>
+            item.href.startsWith("/") ? (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ) : (
+              <a key={item.href} href={item.href}>
+                {item.label}
+              </a>
+            ),
+          )}
         </nav>
 
         <div className="header-actions">
