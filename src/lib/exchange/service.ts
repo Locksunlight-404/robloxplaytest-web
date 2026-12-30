@@ -32,6 +32,8 @@ export const SESSION_TTL_SEC = 90 * 24 * 60 * 60;
 export const CHALLENGE_TTL_SEC = 20 * 60;
 /** An unfinished test holds its game's turn for this long, then someone else can take it. */
 const TEST_HOLD_MIN = 120;
+/** unlock_at holds this until the tester opens the game, which starts the clock. */
+const NOT_OPENED = "9999-01-01T00:00:00.000Z";
 /** Dino Drive, by the owner of this site. It never runs out of turns and takes every other test. */
 const HOUSE_PLACE_ID = 117343815060708;
 const PASSWORD_MAX_ATTEMPTS = 5;
@@ -177,13 +179,17 @@ function mapProfile(row: ProfileRow): ExchangeProfileDTO {
   };
 }
 
+function isOpened(row: PlaytestRow): boolean {
+  return Date.parse(row.unlock_at) < Date.parse(NOT_OPENED);
+}
+
 function mapPlaytest(row: PlaytestRow, game: GameRow, tester?: ProfileRow): ExchangePlaytestDTO {
   return {
     id: row.id,
     game: mapGame(game),
     testerUsername: tester?.roblox_username ?? null,
     status: row.status,
-    unlockAt: row.unlock_at,
+    unlockAt: isOpened(row) ? row.unlock_at : null,
     // Only the game's owner ever sees the screenshot.
     screenshotDataUrl: tester ? row.screenshot_data_url : null,
     hookNote: row.hook_note,
@@ -798,20 +804,41 @@ export async function startPlaytestSession(profileRow: ProfileRow, gameId: strin
   if (excluded.has(gameId)) throw new Error("You cannot test your own game, or the same game twice.");
   if (!game) throw new Error("Someone just took that one. Here is the next game in the queue.");
 
-  const now = Date.now();
   const { data: created, error } = await sb
     .from("exchange_playtests")
     .insert({
       game_id: game.id,
       tester_profile_id: profileRow.id,
       status: "active",
-      started_at: new Date(now).toISOString(),
-      unlock_at: new Date(now + PLAYTEST_DURATION_SEC * 1000).toISOString(),
+      started_at: new Date().toISOString(),
+      unlock_at: NOT_OPENED,
     })
     .select("*")
     .single();
   if (error || !created) throw new Error("Could not start the test. Please try again.");
   return mapPlaytest(created as PlaytestRow, game);
+}
+
+/** The tester opened the game: start the clock. Opening it again does not restart it. */
+export async function openPlaytestGame(profileRow: ProfileRow, sessionId: string) {
+  const sb = getExchangeDb();
+  await sb
+    .from("exchange_playtests")
+    .update({ unlock_at: new Date(Date.now() + PLAYTEST_DURATION_SEC * 1000).toISOString() })
+    .eq("id", sessionId)
+    .eq("tester_profile_id", profileRow.id)
+    .eq("status", "active")
+    .eq("unlock_at", NOT_OPENED);
+  const { data } = await sb
+    .from("exchange_playtests")
+    .select("*")
+    .eq("id", sessionId)
+    .eq("tester_profile_id", profileRow.id)
+    .eq("status", "active")
+    .maybeSingle();
+  const test = data as PlaytestRow | null;
+  if (!test || !isOpened(test)) throw new Error("Could not start the timer. Please open the game again.");
+  return { unlockAt: test.unlock_at, serverNow: new Date().toISOString() };
 }
 
 export async function abandonPlaytestSession(profileRow: ProfileRow, sessionId: string) {
@@ -927,6 +954,7 @@ export async function submitPlaytestReport(
   const test = data as PlaytestRow | null;
   if (!test) throw new Error("That test is no longer running.");
 
+  if (!isOpened(test)) throw new Error("Open the game in Roblox first. That starts the 8 minutes.");
   const remainingSec = Math.ceil((Date.parse(test.unlock_at) - Date.now()) / 1000);
   if (remainingSec > 0) {
     const clock = `${Math.floor(remainingSec / 60)}:${String(remainingSec % 60).padStart(2, "0")}`;

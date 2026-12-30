@@ -48,7 +48,8 @@ export interface ExchangePlaytestDTO {
   game: ExchangeGameDTO;
   testerUsername: string | null;
   status: "active" | "submitted" | "approved" | "flagged" | "abandoned";
-  unlockAt: string;
+  /** When feedback can be sent, or null until the tester opens the game. */
+  unlockAt: string | null;
   screenshotDataUrl: string | null;
   hookNote: string | null;
   fixNote: string | null;

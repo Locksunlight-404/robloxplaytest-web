@@ -1,6 +1,6 @@
 "use client";
 
-import { type ClipboardEvent, useEffect, useRef, useState } from "react";
+import { type ClipboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { GameHeading } from "@/components/exchange/GameHeading";
 import {
   MIN_FEEDBACK_LENGTH,
@@ -64,6 +64,9 @@ export function ActiveTest({
   const [fixNote, setFixNote] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
+  const [unlockAt, setUnlockAt] = useState<string | null>(test.unlockAt);
+  /** The game was opened but the server has not confirmed it yet. */
+  const openPending = useRef<boolean>(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -71,7 +74,41 @@ export function ActiveTest({
     return () => window.clearInterval(tick);
   }, []);
 
-  const remainingSec = Math.max(0, Math.ceil((Date.parse(test.unlockAt) - nowMs - serverOffsetMs) / 1000));
+  const startTimer = useCallback(async () => {
+    openPending.current = true;
+    try {
+      const res = await fetch("/api/exchange/sessions/open", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: test.id }),
+        keepalive: true, // The browser is about to hand over to Roblox.
+      });
+      const data = (await res.json()) as { unlockAt?: string; error?: string };
+      if (!res.ok || !data.unlockAt) throw new Error(data.error);
+      openPending.current = false;
+      setUnlockAt(data.unlockAt);
+      setError("");
+    } catch {
+      setError("The timer did not start. Tap the yellow button again.");
+    }
+  }, [test.id]);
+
+  // If the phone cut the request off while switching to Roblox, try again on return.
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState === "visible" && openPending.current) void startTimer();
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
+  }, [startTimer]);
+
+  const opened = unlockAt !== null;
+  const remainingSec = opened
+    ? Math.min(
+        PLAYTEST_DURATION_SEC,
+        Math.max(0, Math.ceil((Date.parse(unlockAt) - nowMs - serverOffsetMs) / 1000)),
+      )
+    : PLAYTEST_DURATION_SEC;
   const donePct = Math.min(100, ((PLAYTEST_DURATION_SEC - remainingSec) / PLAYTEST_DURATION_SEC) * 100);
   const complete =
     Boolean(screenshot) &&
@@ -139,14 +176,23 @@ export function ActiveTest({
         <p>{test.game.focusPrompt}</p>
       </div>
 
-      <a href={test.game.robloxUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg">
+      <a
+        href={test.game.robloxUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn btn-primary btn-lg"
+        onClick={() => {
+          if (!opened) void startTimer();
+        }}
+        data-testid="open-game"
+      >
         1. Open the game in Roblox ↗
       </a>
 
       <div role="timer" aria-label="Time left to play">
         <div className="ex-timer-line">
           <span>2. Play for 8 minutes</span>
-          <strong>{remainingSec > 0 ? `${formatClock(remainingSec)} left` : "Done ✓"}</strong>
+          <strong>{!opened ? "Starts when you open it" : remainingSec > 0 ? `${formatClock(remainingSec)} left` : "Done ✓"}</strong>
         </div>
         <div className="ex-progress-track">
           <div className="ex-progress-fill" style={{ width: `${donePct}%` }} />
@@ -214,7 +260,7 @@ export function ActiveTest({
           onClick={() => void send()}
           data-testid="send-feedback"
         >
-          {remainingSec > 0 ? `Send in ${formatClock(remainingSec)}` : busy ? "Sending..." : "Send feedback"}
+          {!opened ? "Open the game first" : remainingSec > 0 ? `Send in ${formatClock(remainingSec)}` : busy ? "Sending..." : "Send feedback"}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void cancel()}>
           Cancel test
