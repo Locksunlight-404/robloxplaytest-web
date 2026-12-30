@@ -4,8 +4,8 @@ import { getExchangeOverview, getSessionProfileRow } from "@/lib/exchange/servic
 export async function GET(req: NextRequest) {
   try {
     const profileRow = await getSessionProfileRow(req);
-    const genre = req.nextUrl.searchParams.get("genre") ?? undefined;
-    const overview = await getExchangeOverview(profileRow, genre);
+    const skipped = (req.nextUrl.searchParams.get("skip") ?? "").split(",").filter(Boolean).slice(0, 100);
+    const overview = await getExchangeOverview(profileRow, skipped);
     return NextResponse.json(overview, {
       headers: { "Cache-Control": "no-store" },
     });

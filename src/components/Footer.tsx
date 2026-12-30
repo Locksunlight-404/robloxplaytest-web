@@ -10,7 +10,7 @@ export function Footer() {
           <Brand subtitle="Free & open-source Roblox playtest queue for TikTok LIVE" />
           <nav className="footer-links" aria-label="Footer">
             <Link href="/app">Web App</Link>
-            <Link href="/exchange">QA Exchange</Link>
+            <Link href="/exchange">Playtest Exchange</Link>
             <a href="#get-the-app">Windows App</a>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               GitHub

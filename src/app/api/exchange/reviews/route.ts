@@ -10,12 +10,10 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as {
       playtestId?: string;
       rating?: "helpful" | "low_effort";
-      reply?: string;
     };
     const result = await reviewSubmittedPlaytest(profile, {
       playtestId: body.playtestId ?? "",
       rating: body.rating === "low_effort" ? "low_effort" : "helpful",
-      reply: body.reply,
     });
     return NextResponse.json(result);
   } catch (err) {

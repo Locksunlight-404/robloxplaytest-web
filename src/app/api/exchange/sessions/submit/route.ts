@@ -10,18 +10,14 @@ export async function POST(req: NextRequest) {
     const body = (await req.json().catch(() => ({}))) as {
       sessionId?: string;
       screenshotDataUrl?: string;
-      tags?: string[];
       hookNote?: string;
       fixNote?: string;
-      ownerCheckAnswer?: string;
     };
     const result = await submitPlaytestReport(profile, {
-      sessionId: body.sessionId ?? "",
-      screenshotDataUrl: body.screenshotDataUrl ?? "",
-      tags: Array.isArray(body.tags) ? body.tags : [],
-      hookNote: body.hookNote ?? "",
-      fixNote: body.fixNote ?? "",
-      ownerCheckAnswer: body.ownerCheckAnswer,
+      sessionId: String(body.sessionId ?? ""),
+      screenshotDataUrl: String(body.screenshotDataUrl ?? ""),
+      hookNote: String(body.hookNote ?? ""),
+      fixNote: String(body.fixNote ?? ""),
     });
     return NextResponse.json(result);
   } catch (err) {

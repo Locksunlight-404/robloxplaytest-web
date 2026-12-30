@@ -13,19 +13,14 @@ import {
 } from "./robloxVerify";
 import {
   DAILY_PLAYTEST_CAP,
-  DIAGNOSTIC_TAGS,
-  EXCHANGE_GENRES,
   MAX_SCREENSHOT_BYTES,
   MIN_ACCOUNT_AGE_DAYS,
+  MIN_FEEDBACK_LENGTH,
   MIN_PASSWORD_LENGTH,
   PLAYTEST_DURATION_SEC,
-  POINTS_PER_PLAYTEST,
-  POINTS_PER_TESTER_SLOT,
-  REFERRAL_BONUS_POINTS,
-  STARTER_BONUS_POINTS,
-  STREAK_BONUS_DAYS,
   type ExchangeCodeDTO,
   type ExchangeGameDTO,
+  type ExchangeMyGameDTO,
   type ExchangeOverviewDTO,
   type ExchangePlaytestDTO,
   type ExchangeProfileDTO,
@@ -35,6 +30,8 @@ export const EXCHANGE_COOKIE_NAME = "rpx_session";
 export const CHALLENGE_COOKIE_NAME = "rpx_challenge";
 export const SESSION_TTL_SEC = 90 * 24 * 60 * 60;
 export const CHALLENGE_TTL_SEC = 20 * 60;
+/** An unfinished test holds its game's turn for this long, then someone else can take it. */
+const TEST_HOLD_MIN = 120;
 const PASSWORD_MAX_ATTEMPTS = 5;
 const PASSWORD_LOCK_MIN = 15;
 const PASSWORD_RESET_WINDOW_MIN = 30;
@@ -89,43 +86,30 @@ interface ProfileRow {
   passcode_hash: string | null;
   password_failed_count: number;
   password_locked_until: string | null;
-  qa_points: number;
+  banked_turns: number;
   completed_playtests: number;
   helpful_count: number;
   flagged_count: number;
-  streak_days: number;
-  last_playtest_date: string | null;
   cooldown_until: string | null;
-  referral_code: string;
-  referred_by_profile_id: string | null;
-  referral_rewarded: boolean;
 }
 
 interface GameRow {
   id: string;
   owner_profile_id: string | null;
   place_id: number;
-  universe_id: number;
   title: string;
   creator_name: string;
   icon_url: string | null;
-  genre: string;
-  pitch: string;
   focus_prompt: string;
-  owner_check_question: string | null;
-  is_founder_seed: boolean;
   ownership_verified: boolean;
   credits_remaining: number;
   verified_playtests: number;
   active: boolean;
-  created_at: string;
+  queued_at: string;
 }
 
 interface ListingDraft {
-  genre: string;
-  pitch: string;
   focusPrompt: string;
-  ownerCheckQuestion: string | null;
   iconUrl: string | null;
 }
 
@@ -154,96 +138,49 @@ interface PlaytestRow {
   submitted_at: string | null;
   reviewed_at: string | null;
   screenshot_data_url: string | null;
-  tags: string[];
   hook_note: string | null;
   fix_note: string | null;
-  owner_check_answer: string | null;
   owner_rating: "helpful" | "low_effort" | null;
   owner_reply: string | null;
-  points_awarded: number;
   created_at: string;
 }
 
 function mapGame(row: GameRow): ExchangeGameDTO {
   return {
     id: row.id,
-    ownerProfileId: row.owner_profile_id,
     placeId: Number(row.place_id),
-    universeId: Number(row.universe_id),
     title: row.title,
     creatorName: row.creator_name,
     iconUrl: row.icon_url,
-    genre: row.genre,
-    pitch: row.pitch,
     focusPrompt: row.focus_prompt,
-    ownerCheckQuestion: row.owner_check_question,
-    isFounderSeed: Boolean(row.is_founder_seed),
     ownershipVerified: Boolean(row.ownership_verified),
-    creditsRemaining: Number(row.credits_remaining),
-    verifiedPlaytests: Number(row.verified_playtests),
-    active: Boolean(row.active),
     robloxUrl: `https://www.roblox.com/games/${row.place_id}`,
-    createdAt: row.created_at,
   };
 }
 
-function mapProfile(row: ProfileRow, dailyCompletedCount: number): ExchangeProfileDTO {
+function mapProfile(row: ProfileRow): ExchangeProfileDTO {
   return {
     id: row.id,
-    robloxUserId: Number(row.roblox_user_id),
     robloxUsername: row.roblox_username,
-    displayName: row.display_name,
     avatarUrl: row.avatar_url,
-    bioVerified: Boolean(row.bio_verified),
     ownerVerified: Boolean(row.owner_verified),
     hasPassword: hasPassword(row),
-    qaPoints: Number(row.qa_points),
+    bankedTurns: Number(row.banked_turns),
     completedPlaytests: Number(row.completed_playtests),
-    helpfulCount: Number(row.helpful_count),
-    flaggedCount: Number(row.flagged_count),
-    streakDays: Number(row.streak_days),
-    cooldownUntil: row.cooldown_until,
-    referralCode: row.referral_code,
-    dailyCompletedCount,
-    dailyCap: DAILY_PLAYTEST_CAP,
-    trustedTester: Number(row.helpful_count) >= 3 && Number(row.flagged_count) === 0,
   };
 }
 
-function mapPlaytest(
-  row: PlaytestRow,
-  game: GameRow | undefined,
-  tester?: ProfileRow,
-  includeScreenshot = false,
-): ExchangePlaytestDTO {
-  const placeId = game ? Number(game.place_id) : 0;
+function mapPlaytest(row: PlaytestRow, game: GameRow, tester?: ProfileRow): ExchangePlaytestDTO {
   return {
     id: row.id,
-    gameId: row.game_id,
-    gameTitle: game?.title ?? "Roblox Experience",
-    gameIconUrl: game?.icon_url ?? null,
-    gamePlaceId: placeId,
-    gameRobloxUrl: placeId ? `https://www.roblox.com/games/${placeId}` : "https://www.roblox.com",
-    gameFocusPrompt: game?.focus_prompt ?? "",
-    gameOwnerCheckQuestion: game?.owner_check_question ?? null,
-    testerUsername: tester?.roblox_username,
-    testerAvatarUrl: tester?.avatar_url ?? null,
-    testerTrusted: tester
-      ? Number(tester.helpful_count) >= 3 && Number(tester.flagged_count) === 0
-      : undefined,
+    game: mapGame(game),
+    testerUsername: tester?.roblox_username ?? null,
     status: row.status,
-    startedAt: row.started_at,
     unlockAt: row.unlock_at,
-    submittedAt: row.submitted_at,
-    reviewedAt: row.reviewed_at,
-    screenshotDataUrl: includeScreenshot ? row.screenshot_data_url : null,
-    tags: Array.isArray(row.tags) ? row.tags : [],
+    // Only the game's owner ever sees the screenshot.
+    screenshotDataUrl: tester ? row.screenshot_data_url : null,
     hookNote: row.hook_note,
     fixNote: row.fix_note,
-    ownerCheckAnswer: row.owner_check_answer,
-    ownerRating: row.owner_rating,
-    ownerReply: row.owner_reply,
-    pointsAwarded: Number(row.points_awarded),
   };
 }
 
@@ -540,7 +477,7 @@ async function redeemChallenge(
  */
 export async function signInWithUsername(
   rawUsername: string,
-  options: { referralCode?: string; universeId?: number; password?: string; useCode?: boolean } = {},
+  options: { universeId?: number; password?: string; useCode?: boolean } = {},
 ) {
   const { universeId } = options;
   const user = await lookupEligibleUser(rawUsername);
@@ -559,7 +496,7 @@ export async function signInWithUsername(
     return {
       kind: "session" as const,
       sessionToken: await createSession(protectedProfile.id),
-      profile: mapProfile(protectedProfile, await getDailyPlaytestCount(protectedProfile.id)),
+      profile: mapProfile(protectedProfile),
     };
   }
 
@@ -594,17 +531,6 @@ export async function signInWithUsername(
     };
   }
 
-  let referredById: string | null = null;
-  const refClean = (options.referralCode ?? "").trim().toUpperCase();
-  if (refClean) {
-    const { data: referrer } = await sb
-      .from("exchange_profiles")
-      .select("id, roblox_user_id")
-      .eq("referral_code", refClean)
-      .maybeSingle();
-    if (referrer && Number(referrer.roblox_user_id) !== user.id) referredById = referrer.id as string;
-  }
-
   const { data: inserted, error } = await sb
     .from("exchange_profiles")
     .insert({
@@ -616,7 +542,6 @@ export async function signInWithUsername(
       bio_verified: false,
       owner_verified: false,
       referral_code: generateReferralCode(),
-      referred_by_profile_id: referredById,
     })
     .select("*")
     .single();
@@ -626,7 +551,7 @@ export async function signInWithUsername(
   return {
     kind: "session" as const,
     sessionToken: await createSession(profile.id),
-    profile: mapProfile(profile, 0),
+    profile: mapProfile(profile),
   };
 }
 
@@ -668,523 +593,363 @@ export async function completeSignIn(rawSecret: string | undefined) {
   const profile = data as ProfileRow;
   return {
     sessionToken: await createSession(profile.id, true),
-    profile: mapProfile(profile, await getDailyPlaytestCount(profile.id)),
+    profile: mapProfile(profile),
   };
 }
 
-export async function getExchangeOverview(
-  profileRow: ProfileRow | null,
-  genreFilter?: string,
-): Promise<ExchangeOverviewDTO> {
-  await autoApproveStaleReports();
-  const sb = getExchangeDb();
+type Db = ReturnType<typeof getExchangeDb>;
 
-  const [gamesRes, totalVerifiedRes, creatorsCountRes] = await Promise.all([
+/** Every game with a turn left, longest wait first. Turns held by a test in progress do not count. */
+async function getQueue(sb: Db): Promise<GameRow[]> {
+  const heldSince = new Date(Date.now() - TEST_HOLD_MIN * 60 * 1000).toISOString();
+  const [gamesRes, heldRes] = await Promise.all([
     sb
       .from("exchange_games")
       .select("*")
       .eq("active", true)
-      .order("is_founder_seed", { ascending: false })
-      .order("credits_remaining", { ascending: false })
-      .order("verified_playtests", { ascending: true })
-      .limit(100),
+      .gt("credits_remaining", 0)
+      .order("queued_at", { ascending: true })
+      .limit(500),
+    sb
+      .from("exchange_playtests")
+      .select("game_id")
+      .eq("status", "active")
+      .gt("started_at", heldSince),
+  ]);
+  if (gamesRes.error || heldRes.error) throw new Error("Could not load the queue. Please try again.");
+  const held = new Map<string, number>();
+  for (const row of heldRes.data ?? []) held.set(row.game_id, (held.get(row.game_id) ?? 0) + 1);
+  return ((gamesRes.data ?? []) as GameRow[]).filter(
+    (g) => Number(g.credits_remaining) > (held.get(g.id) ?? 0),
+  );
+}
+
+/** Games this person cannot be given: their own, and any they have already tested. */
+async function getExcludedGameIds(sb: Db, profileRow: ProfileRow): Promise<Set<string>> {
+  const [testedRes, sameUserRes] = await Promise.all([
+    sb
+      .from("exchange_playtests")
+      .select("game_id")
+      .eq("tester_profile_id", profileRow.id)
+      .in("status", ["active", "submitted", "approved", "flagged"]),
+    // The same Roblox user can have an unverified profile in another browser.
+    sb.from("exchange_profiles").select("id").eq("roblox_user_id", profileRow.roblox_user_id),
+  ]);
+  const ownIds = (sameUserRes.data ?? []).map((p) => p.id as string);
+  const { data: ownGames } = await sb
+    .from("exchange_games")
+    .select("id")
+    .in("owner_profile_id", ownIds.length > 0 ? ownIds : [profileRow.id]);
+  return new Set([
+    ...(testedRes.data ?? []).map((t) => t.game_id as string),
+    ...(ownGames ?? []).map((g) => g.id as string),
+  ]);
+}
+
+export async function getExchangeOverview(
+  profileRow: ProfileRow | null,
+  skippedIds: string[] = [],
+): Promise<ExchangeOverviewDTO> {
+  await autoApproveStaleReports();
+  const sb = getExchangeDb();
+  const [queue, testsRes] = await Promise.all([
+    getQueue(sb),
     sb
       .from("exchange_playtests")
       .select("id", { count: "exact", head: true })
       .in("status", ["submitted", "approved"]),
-    sb
-      .from("exchange_profiles")
-      .select("id", { count: "exact", head: true })
-      .eq("owner_verified", true),
   ]);
 
-  const allGames = ((gamesRes.data ?? []) as GameRow[]);
-  const gameMap = new Map<string, GameRow>();
-  for (const g of allGames) gameMap.set(g.id, g);
+  const excluded = profileRow ? await getExcludedGameIds(sb, profileRow) : new Set<string>();
+  const available = queue.filter((g) => !excluded.has(g.id));
+  const skipped = new Set(skippedIds);
+  const next = available.find((g) => !skipped.has(g.id)) ?? null;
 
-  let profileDTO: ExchangeProfileDTO | null = null;
-  let activeSession: ExchangePlaytestDTO | null = null;
-  let myGames: ExchangeGameDTO[] = [];
-  let incomingReports: ExchangePlaytestDTO[] = [];
-  let myPastPlaytests: ExchangePlaytestDTO[] = [];
-  const excludedGameIds = new Set<string>();
-  const excludedOwnerIds = new Set<string>();
+  const overview: ExchangeOverviewDTO = {
+    serverNow: new Date().toISOString(),
+    profile: profileRow ? mapProfile(profileRow) : null,
+    gamesWaiting: queue.length,
+    testsDone: testsRes.count ?? 0,
+    nextGame: next ? mapGame(next) : null,
+    onlySkippedLeft: !next && available.length > 0,
+    activeTest: null,
+    myGames: [],
+    feedback: [],
+  };
+  if (!profileRow) return overview;
 
-  if (profileRow) {
-    const dailyCount = await getDailyPlaytestCount(profileRow.id);
-    profileDTO = mapProfile(profileRow, dailyCount);
+  const [activeRes, myGamesRes] = await Promise.all([
+    sb
+      .from("exchange_playtests")
+      .select("*")
+      .eq("tester_profile_id", profileRow.id)
+      .eq("status", "active")
+      .maybeSingle(),
+    sb
+      .from("exchange_games")
+      .select("*")
+      .eq("owner_profile_id", profileRow.id)
+      .eq("active", true)
+      .order("created_at", { ascending: true }),
+  ]);
 
-    const myGameRows = allGames.filter((g) => g.owner_profile_id === profileRow.id);
-    myGames = myGameRows.map(mapGame);
-    for (const mg of myGameRows) excludedGameIds.add(mg.id);
-
-    const [myPlaytestsRes, incomingRes] = await Promise.all([
-      sb
-        .from("exchange_playtests")
-        .select("*")
-        .eq("tester_profile_id", profileRow.id)
-        .order("created_at", { ascending: false })
-        .limit(30),
-      myGameRows.length > 0
-        ? sb
-            .from("exchange_playtests")
-            .select("*")
-            .in(
-              "game_id",
-              myGameRows.map((g) => g.id),
-            )
-            .in("status", ["submitted", "approved", "flagged"])
-            .order("submitted_at", { ascending: false })
-            .limit(40)
-        : Promise.resolve({ data: [] }),
-    ]);
-
-    const myPlaytestRows = (myPlaytestsRes.data ?? []) as PlaytestRow[];
-    for (const pt of myPlaytestRows) {
-      if (pt.status === "active") {
-        activeSession = mapPlaytest(pt, gameMap.get(pt.game_id), profileRow, false);
-      }
-      if (pt.status === "active" || pt.status === "submitted" || pt.status === "approved") {
-        excludedGameIds.add(pt.game_id);
-      }
-    }
-
-    myPastPlaytests = myPlaytestRows
-      .filter((pt) => pt.status !== "active")
-      .slice(0, 12)
-      .map((pt) => mapPlaytest(pt, gameMap.get(pt.game_id), profileRow, false));
-
-    const incomingRows = (incomingRes.data ?? []) as PlaytestRow[];
-    // Anti-collusion: ban direct A <-> B swaps by excluding owners who already tested my games!
-    const testerIds = Array.from(new Set(incomingRows.map((r) => r.tester_profile_id)));
-    for (const tid of testerIds) excludedOwnerIds.add(tid);
-
-    const testerMap = new Map<string, ProfileRow>();
-    if (testerIds.length > 0) {
-      const { data: testers } = await sb
-        .from("exchange_profiles")
-        .select("*")
-        .in("id", testerIds);
-      for (const t of (testers ?? []) as ProfileRow[]) {
-        testerMap.set(t.id, t);
-      }
-    }
-
-    incomingReports = incomingRows.map((r) =>
-      mapPlaytest(r, gameMap.get(r.game_id), testerMap.get(r.tester_profile_id), true),
-    );
+  const active = activeRes.data as PlaytestRow | null;
+  if (active) {
+    const { data: game } = await sb
+      .from("exchange_games")
+      .select("*")
+      .eq("id", active.game_id)
+      .maybeSingle();
+    if (game) overview.activeTest = mapPlaytest(active, game as GameRow);
   }
 
-  const cleanGenre =
-    genreFilter && (EXCHANGE_GENRES as readonly string[]).includes(genreFilter) ? genreFilter : "All";
+  const myGames = (myGamesRes.data ?? []) as GameRow[];
+  overview.myGames = myGames.map((g): ExchangeMyGameDTO => {
+    const position = queue.findIndex((q) => q.id === g.id);
+    return {
+      ...mapGame(g),
+      turnsLeft: Number(g.credits_remaining),
+      testsReceived: Number(g.verified_playtests),
+      position: position >= 0 ? position + 1 : null,
+    };
+  });
 
-  const poolGames = allGames
-    .filter((g) => {
-      if (g.credits_remaining <= 0) return false;
-      if (excludedGameIds.has(g.id)) return false;
-      if (g.owner_profile_id && excludedOwnerIds.has(g.owner_profile_id)) return false;
-      if (cleanGenre !== "All" && g.genre !== cleanGenre) return false;
-      return true;
-    })
-    .map(mapGame);
-
-  return {
-    serverNow: new Date().toISOString(),
-    profile: profileDTO,
-    stats: {
-      totalVerifiedPlaytests: totalVerifiedRes.count ?? 0,
-      totalActiveGames: allGames.filter((g) => g.credits_remaining > 0).length,
-      verifiedCreators: creatorsCountRes.count ?? 0,
-    },
-    activeSession,
-    poolGames,
-    myGames,
-    incomingReports,
-    myPastPlaytests,
-  };
+  if (myGames.length > 0) {
+    const { data: reports } = await sb
+      .from("exchange_playtests")
+      .select("*")
+      .in(
+        "game_id",
+        myGames.map((g) => g.id),
+      )
+      .in("status", ["submitted", "approved"])
+      .order("submitted_at", { ascending: false })
+      .limit(40);
+    const rows = (reports ?? []) as PlaytestRow[];
+    const testerIds = Array.from(new Set(rows.map((r) => r.tester_profile_id)));
+    const { data: testers } =
+      testerIds.length > 0
+        ? await sb.from("exchange_profiles").select("*").in("id", testerIds)
+        : { data: [] };
+    const testerMap = new Map(((testers ?? []) as ProfileRow[]).map((t) => [t.id, t]));
+    const gameMap = new Map(myGames.map((g) => [g.id, g]));
+    overview.feedback = rows.flatMap((r) => {
+      const game = gameMap.get(r.game_id);
+      const tester = testerMap.get(r.tester_profile_id);
+      return game && tester ? [mapPlaytest(r, game, tester)] : [];
+    });
+  }
+  return overview;
 }
 
 export async function startPlaytestSession(profileRow: ProfileRow, gameId: string) {
   const sb = getExchangeDb();
 
   if (profileRow.cooldown_until && Date.parse(profileRow.cooldown_until) > Date.now()) {
-    throw new Error("Your account is on a temporary QA quality cooldown. Please try again later.");
+    throw new Error("Your last few tests were marked as not useful, so you need to take a short break. Try again in a day or two.");
+  }
+  if ((await getDailyPlaytestCount(profileRow.id)) >= DAILY_PLAYTEST_CAP) {
+    throw new Error(`That's ${DAILY_PLAYTEST_CAP} tests in a day, thank you! Come back tomorrow for more.`);
   }
 
-  const dailyCount = await getDailyPlaytestCount(profileRow.id);
-  if (dailyCount >= DAILY_PLAYTEST_CAP) {
-    throw new Error(
-      `You reached today's cap of ${DAILY_PLAYTEST_CAP} verified playtests. Come back tomorrow to keep sessions high-quality!`,
-    );
-  }
-
-  const { data: activeExisting } = await sb
+  const { data: running } = await sb
     .from("exchange_playtests")
     .select("id")
     .eq("tester_profile_id", profileRow.id)
     .eq("status", "active")
     .maybeSingle();
+  if (running) throw new Error("You already have a test running. Finish or cancel it first.");
 
-  if (activeExisting) {
-    throw new Error("You already have an active playtest session running. Finish or cancel it first.");
-  }
+  const [queue, excluded] = await Promise.all([getQueue(sb), getExcludedGameIds(sb, profileRow)]);
+  const game = queue.find((g) => g.id === gameId);
+  if (excluded.has(gameId)) throw new Error("You cannot test your own game, or the same game twice.");
+  if (!game) throw new Error("Someone just took that one. Here is the next game in the queue.");
 
-  const { data: gameData } = await sb
-    .from("exchange_games")
-    .select("*")
-    .eq("id", gameId)
-    .eq("active", true)
-    .maybeSingle();
-
-  const game = gameData as GameRow | null;
-  if (!game) throw new Error("That game is no longer available in the pool.");
-  if (game.credits_remaining <= 0) throw new Error("That game has no open tester slots right now.");
-  if (game.owner_profile_id === profileRow.id) {
-    throw new Error("You cannot playtest your own game.");
-  }
-
-  // Enforce one-way matching (no direct A <-> B swap)
-  if (game.owner_profile_id) {
-    const { data: owner } = await sb
-      .from("exchange_profiles")
-      .select("roblox_user_id")
-      .eq("id", game.owner_profile_id)
-      .maybeSingle();
-    if (owner && Number(owner.roblox_user_id) === Number(profileRow.roblox_user_id)) {
-      throw new Error("You cannot playtest your own game.");
-    }
-
-    const { data: myGameIds } = await sb
-      .from("exchange_games")
-      .select("id")
-      .eq("owner_profile_id", profileRow.id);
-    const ids = (myGameIds ?? []).map((x) => x.id as string);
-    if (ids.length > 0) {
-      const { count } = await sb
-        .from("exchange_playtests")
-        .select("id", { count: "exact", head: true })
-        .eq("tester_profile_id", game.owner_profile_id)
-        .in("game_id", ids)
-        .in("status", ["active", "submitted", "approved"]);
-      if ((count ?? 0) > 0) {
-        throw new Error("Direct two-way swaps are blocked to keep feedback unbiased. Pick another game!");
-      }
-    }
-  }
-
-  const now = new Date();
-  const unlockAt = new Date(now.getTime() + PLAYTEST_DURATION_SEC * 1000);
-
+  const now = Date.now();
   const { data: created, error } = await sb
     .from("exchange_playtests")
     .insert({
       game_id: game.id,
       tester_profile_id: profileRow.id,
       status: "active",
-      started_at: now.toISOString(),
-      unlock_at: unlockAt.toISOString(),
+      started_at: new Date(now).toISOString(),
+      unlock_at: new Date(now + PLAYTEST_DURATION_SEC * 1000).toISOString(),
     })
     .select("*")
     .single();
-
-  if (error || !created) {
-    if (error?.code === "23505") {
-      throw new Error("You have already playtested this game.");
-    }
-    throw new Error(error?.message || "Could not start playtest session.");
-  }
-
-  return mapPlaytest(created as PlaytestRow, game, profileRow, false);
+  if (error || !created) throw new Error("Could not start the test. Please try again.");
+  return mapPlaytest(created as PlaytestRow, game);
 }
 
 export async function abandonPlaytestSession(profileRow: ProfileRow, sessionId: string) {
-  const sb = getExchangeDb();
-  const { error } = await sb
+  const { error } = await getExchangeDb()
     .from("exchange_playtests")
     .update({ status: "abandoned" })
     .eq("id", sessionId)
     .eq("tester_profile_id", profileRow.id)
     .eq("status", "active");
+  if (error) throw new Error("Could not cancel the test. Please try again.");
+}
 
-  if (error) throw new Error("Could not cancel playtest session.");
+/**
+ * Adds or removes one turn without losing changes made at the same moment.
+ * A game with no turns joins the back of the queue when it gains one.
+ */
+async function changeTurns(
+  sb: Db,
+  gameId: string,
+  delta: 1 | -1,
+  options: { tested?: 1 | -1; toBack?: boolean } = {},
+): Promise<void> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { data } = await sb.from("exchange_games").select("*").eq("id", gameId).maybeSingle();
+    const game = data as GameRow | null;
+    if (!game) return;
+    const turns = Number(game.credits_remaining);
+    const tested = Number(game.verified_playtests);
+    const nowIso = new Date().toISOString();
+    const { data: saved } = await sb
+      .from("exchange_games")
+      .update({
+        credits_remaining: Math.max(0, turns + delta),
+        verified_playtests: Math.max(0, tested + (options.tested ?? 0)),
+        updated_at: nowIso,
+        ...(options.toBack || (delta > 0 && turns === 0) ? { queued_at: nowIso } : {}),
+      })
+      .eq("id", gameId)
+      .eq("credits_remaining", turns)
+      .eq("verified_playtests", tested)
+      .select("id");
+    if (saved?.length === 1) return;
+  }
+  throw new Error("The queue is busy. Please try again.");
+}
+
+async function changeBankedTurns(sb: Db, profileId: string, delta: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { data } = await sb
+      .from("exchange_profiles")
+      .select("banked_turns")
+      .eq("id", profileId)
+      .maybeSingle();
+    if (!data) return false;
+    const current = Number(data.banked_turns);
+    if (current + delta < 0) return false;
+    const { data: saved } = await sb
+      .from("exchange_profiles")
+      .update({ banked_turns: current + delta })
+      .eq("id", profileId)
+      .eq("banked_turns", current)
+      .select("id");
+    if (saved?.length === 1) return true;
+  }
+  return false;
+}
+
+/** The turn goes to the tester's game with the fewest turns, or is saved until they add one. */
+async function giveTurn(sb: Db, profileId: string): Promise<string | null> {
+  const { data } = await sb
+    .from("exchange_games")
+    .select("*")
+    .eq("owner_profile_id", profileId)
+    .eq("active", true)
+    .order("credits_remaining", { ascending: true })
+    .order("created_at", { ascending: true })
+    .limit(1);
+  const game = ((data ?? []) as GameRow[])[0];
+  if (!game) {
+    await changeBankedTurns(sb, profileId, 1);
+    return null;
+  }
+  await changeTurns(sb, game.id, 1);
+  return game.title;
+}
+
+async function takeTurnBack(sb: Db, profileId: string): Promise<void> {
+  if (await changeBankedTurns(sb, profileId, -1)) return;
+  const { data } = await sb
+    .from("exchange_games")
+    .select("*")
+    .eq("owner_profile_id", profileId)
+    .gt("credits_remaining", 0)
+    .order("credits_remaining", { ascending: false })
+    .limit(1);
+  const game = ((data ?? []) as GameRow[])[0];
+  if (game) await changeTurns(sb, game.id, -1);
 }
 
 export async function submitPlaytestReport(
   profileRow: ProfileRow,
-  payload: {
-    sessionId: string;
-    screenshotDataUrl: string;
-    tags: string[];
-    hookNote: string;
-    fixNote: string;
-    ownerCheckAnswer?: string;
-  },
+  payload: { sessionId: string; screenshotDataUrl: string; hookNote: string; fixNote: string },
 ) {
   const sb = getExchangeDb();
-  const { data: sessionData } = await sb
+  const { data } = await sb
     .from("exchange_playtests")
     .select("*")
     .eq("id", payload.sessionId)
     .eq("tester_profile_id", profileRow.id)
     .eq("status", "active")
     .maybeSingle();
+  const test = data as PlaytestRow | null;
+  if (!test) throw new Error("That test is no longer running.");
 
-  const session = sessionData as PlaytestRow | null;
-  if (!session) throw new Error("Active playtest session not found.");
-
-  // Server-enforced 8-minute timer lock!
-  const unlockMs = Date.parse(session.unlock_at);
-  const remainingSec = Math.ceil((unlockMs - Date.now()) / 1000);
+  const remainingSec = Math.ceil((Date.parse(test.unlock_at) - Date.now()) / 1000);
   if (remainingSec > 0) {
-    const mins = Math.floor(remainingSec / 60);
-    const secs = String(remainingSec % 60).padStart(2, "0");
-    throw new Error(
-      `Playtest report unlocks in ${mins}:${secs}. Spending 8+ minutes in-game protects each creator's Roblox session metrics!`,
-    );
+    const clock = `${Math.floor(remainingSec / 60)}:${String(remainingSec % 60).padStart(2, "0")}`;
+    throw new Error(`Keep playing! You can send feedback in ${clock}.`);
   }
 
-  const { data: gameData } = await sb
-    .from("exchange_games")
-    .select("*")
-    .eq("id", session.game_id)
-    .maybeSingle();
-  const game = gameData as GameRow | null;
-  if (!game) throw new Error("Game record not found.");
-
-  // Validate screenshot data URL
-  const screenshot = (payload.screenshotDataUrl ?? "").trim();
+  const screenshot = payload.screenshotDataUrl.trim();
   if (!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(screenshot)) {
-    throw new Error("Please paste or upload an in-game screenshot showing gameplay.");
+    throw new Error("Add a screenshot from the game.");
   }
   if (screenshot.length > MAX_SCREENSHOT_BYTES) {
-    throw new Error("Screenshot is too large. Please paste again so it auto-compresses cleanly.");
+    throw new Error("That screenshot is too big. Please try another one.");
+  }
+  const hookNote = payload.hookNote.trim();
+  const fixNote = payload.fixNote.trim();
+  if (hookNote.length < MIN_FEEDBACK_LENGTH || fixNote.length < MIN_FEEDBACK_LENGTH) {
+    throw new Error(`Write at least ${MIN_FEEDBACK_LENGTH} characters in each box.`);
   }
 
-  // Validate tags & structured feedback
-  const validTags = (payload.tags ?? []).filter((t) =>
-    (DIAGNOSTIC_TAGS as readonly string[]).includes(t),
-  );
-  if (validTags.length === 0 || validTags.length > 4) {
-    throw new Error("Select 1 to 4 quick diagnostic tags.");
-  }
-
-  const hookNote = (payload.hookNote ?? "").trim();
-  const fixNote = (payload.fixNote ?? "").trim();
-  if (hookNote.length < 15) {
-    throw new Error("Write at least 15 characters on what hooked you (real, specific feedback!).");
-  }
-  if (fixNote.length < 15) {
-    throw new Error("Write at least 15 characters on 1 bug or confusing moment.");
-  }
-
-  const ownerCheckAnswer = (payload.ownerCheckAnswer ?? "").trim();
-  if (game.owner_check_question && ownerCheckAnswer.length < 2) {
-    throw new Error("Please answer the creator's quick in-game check question.");
-  }
-
-  // Calculate earned QA points (first ever playtest includes +2 starter bonus = 12 pts!)
-  const isFirstEver = Number(profileRow.completed_playtests) === 0;
-  const earnedPoints = POINTS_PER_PLAYTEST + (isFirstEver ? STARTER_BONUS_POINTS : 0);
-
-  // Calculate streak
-  const today = new Date().toISOString().slice(0, 10);
-  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
-  let nextStreak = Number(profileRow.streak_days);
-  if (profileRow.last_playtest_date === today) {
-    // unchanged
-  } else if (profileRow.last_playtest_date === yesterday) {
-    nextStreak += 1;
-  } else {
-    nextStreak = 1;
-  }
-
-  let streakBonusPoints = 0;
-  if (nextStreak > 0 && nextStreak % STREAK_BONUS_DAYS === 0 && profileRow.last_playtest_date !== today) {
-    streakBonusPoints = POINTS_PER_TESTER_SLOT;
-  }
-
+  // Only the first of two identical taps gets past this.
   const nowIso = new Date().toISOString();
-  const { error: ptErr } = await sb
+  const { data: saved } = await sb
     .from("exchange_playtests")
     .update({
       status: "submitted",
       submitted_at: nowIso,
       screenshot_data_url: screenshot,
-      tags: validTags,
       hook_note: hookNote.slice(0, 500),
       fix_note: fixNote.slice(0, 500),
-      owner_check_answer: ownerCheckAnswer ? ownerCheckAnswer.slice(0, 240) : null,
-      points_awarded: earnedPoints + streakBonusPoints,
     })
-    .eq("id", session.id)
-    .eq("status", "active");
-
-  if (ptErr) {
-    throw new Error("Could not save playtest report.");
-  }
-
-  const nextCompleted = Number(profileRow.completed_playtests) + 1;
-  const nextPoints = Number(profileRow.qa_points) + earnedPoints + streakBonusPoints;
-
-  await sb
-    .from("exchange_profiles")
-    .update({
-      qa_points: nextPoints,
-      completed_playtests: nextCompleted,
-      streak_days: nextStreak,
-      last_playtest_date: today,
-      updated_at: nowIso,
-    })
-    .eq("id", profileRow.id);
-
-  // Update game verified count & consume 1 tester slot credit
-  const nextVerified = Number(game.verified_playtests) + 1;
-  const nextCredits = Math.max(0, Number(game.credits_remaining) - 1);
-  await sb
-    .from("exchange_games")
-    .update({
-      verified_playtests: nextVerified,
-      credits_remaining: nextCredits,
-      updated_at: nowIso,
-    })
-    .eq("id", game.id);
-
-  // Referral bounty: when referred dev finishes their 2nd verified playtest, reward referrer +12 pts!
-  if (
-    nextCompleted >= 2 &&
-    profileRow.referred_by_profile_id &&
-    !profileRow.referral_rewarded
-  ) {
-    const { data: refRow } = await sb
-      .from("exchange_profiles")
-      .select("id, qa_points")
-      .eq("id", profileRow.referred_by_profile_id)
-      .maybeSingle();
-
-    if (refRow) {
-      await Promise.all([
-        sb
-          .from("exchange_profiles")
-          .update({
-            qa_points: Number(refRow.qa_points) + REFERRAL_BONUS_POINTS,
-            updated_at: nowIso,
-          })
-          .eq("id", refRow.id),
-        sb
-          .from("exchange_profiles")
-          .update({ referral_rewarded: true, updated_at: nowIso })
-          .eq("id", profileRow.id),
-      ]);
-    }
-  }
-
-  return {
-    pointsEarned: earnedPoints + streakBonusPoints,
-    starterBonusAwarded: isFirstEver,
-    streakBonusAwarded: streakBonusPoints > 0,
-    totalQaPoints: nextPoints,
-  };
-}
-
-/** Only succeeds if the balance has not changed since it was read, so points cannot be spent twice. */
-async function changePoints(profileId: string, from: number, to: number): Promise<boolean> {
-  const { data } = await getExchangeDb()
-    .from("exchange_profiles")
-    .update({ qa_points: to, updated_at: new Date().toISOString() })
-    .eq("id", profileId)
-    .eq("qa_points", from)
+    .eq("id", test.id)
+    .eq("status", "active")
     .select("id");
-  return data?.length === 1;
+  if (saved?.length !== 1) throw new Error("Could not send your feedback. Please try again.");
+
+  await changeTurns(sb, test.game_id, -1, { tested: 1, toBack: true });
+  const boostedGame = await giveTurn(sb, profileRow.id);
+  await sb
+    .from("exchange_profiles")
+    .update({ completed_playtests: Number(profileRow.completed_playtests) + 1, updated_at: nowIso })
+    .eq("id", profileRow.id);
+  return { boostedGame };
 }
 
-async function refundPoints(profileId: string, amount: number): Promise<void> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { data } = await getExchangeDb()
-      .from("exchange_profiles")
-      .select("qa_points")
-      .eq("id", profileId)
-      .maybeSingle();
-    if (!data) return;
-    const current = Number(data.qa_points);
-    if (await changePoints(profileId, current, current + amount)) return;
-  }
-}
-
-function requirePoints(profileRow: ProfileRow, cost: number): void {
-  if (Number(profileRow.qa_points) < cost) {
-    throw new Error(
-      `You need ${cost} QA Points (you currently have ${profileRow.qa_points}). Complete a playtest first!`,
-    );
-  }
-}
-
-export async function topUpExchangeGame(profileRow: ProfileRow, gameId: string, rawSlots?: number) {
-  const sb = getExchangeDb();
-  const slots = Math.max(1, Math.min(20, Math.floor(Number(rawSlots) || 1)));
-  const cost = slots * POINTS_PER_TESTER_SLOT;
-  const points = Number(profileRow.qa_points);
-  requirePoints(profileRow, cost);
-
-  const { data: gameData } = await sb
-    .from("exchange_games")
-    .select("*")
-    .eq("id", gameId)
-    .eq("owner_profile_id", profileRow.id)
-    .maybeSingle();
-  const game = gameData as GameRow | null;
-  if (!game) throw new Error("Game not found in your account.");
-
-  if (!(await changePoints(profileRow.id, points, points - cost))) {
-    throw new Error("Your points balance just changed. Please try again.");
-  }
-  const { error } = await sb
-    .from("exchange_games")
-    .update({
-      credits_remaining: Number(game.credits_remaining) + slots,
-      active: true,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", game.id);
-  if (error) {
-    await refundPoints(profileRow.id, cost);
-    throw new Error("Could not add that tester slot. Your points were not spent.");
-  }
-  return { creditsAdded: slots, remainingPoints: points - cost };
-}
-
-/** Step 1 of listing: check everything that can be checked, then issue a code. Spends nothing. */
+/** Step 1 of adding a game: check everything that can be checked, then issue a code. */
 export async function startGameListing(
   profileRow: ProfileRow,
-  payload: {
-    robloxInput?: string;
-    genre?: string;
-    pitch?: string;
-    focusPrompt?: string;
-    ownerCheckQuestion?: string;
-  },
+  payload: { robloxInput?: string; focusPrompt?: string },
 ) {
   const sb = getExchangeDb();
-  requirePoints(profileRow, POINTS_PER_TESTER_SLOT);
-
-  const robloxInput = (payload.robloxInput ?? "").trim();
-  const pitch = (payload.pitch ?? "").trim();
-  const focusPrompt = (payload.focusPrompt ?? "").trim();
-  const ownerCheckQuestion = (payload.ownerCheckQuestion ?? "").trim();
-  const genre =
-    payload.genre && (EXCHANGE_GENRES as readonly string[]).includes(payload.genre) && payload.genre !== "All"
-      ? payload.genre
-      : "Adventure";
-
-  if (!robloxInput) throw new Error("Paste your Roblox game URL or Place ID.");
-  if (pitch.length < 10) throw new Error("Add a short 1-line pitch (at least 10 characters).");
-  if (focusPrompt.length < 10) {
-    throw new Error("Tell testers what to focus on (at least 10 characters).");
-  }
+  const robloxInput = String(payload.robloxInput ?? "").trim();
+  const focusPrompt = String(payload.focusPrompt ?? "").trim();
+  if (!robloxInput) throw new Error("Paste the link to your Roblox game.");
+  if (focusPrompt.length < 10) throw new Error("Tell testers what to look at (at least 10 characters).");
 
   const match = (await searchRobloxGames(robloxInput)).matched;
-  if (!match) {
-    throw new Error("Could not match that Roblox game. Paste the full roblox.com/games/... URL or Place ID.");
-  }
+  if (!match) throw new Error("Could not find that game. Paste the full roblox.com/games/... link.");
   const universe = await fetchRobloxUniverse(match.universeId);
   if (!universe) throw new Error("Could not reach Roblox to check your game. Please try again.");
   await assertCanList(profileRow, universe);
@@ -1195,13 +960,10 @@ export async function startGameListing(
     .eq("place_id", universe.rootPlaceId)
     .eq("ownership_verified", true)
     .maybeSingle();
-  if (dup) throw new Error("This Roblox game is already listed in the Exchange.");
+  if (dup) throw new Error("That game has already been added.");
 
   return createChallenge("publish", profileRow.id, Number(profileRow.roblox_user_id), universe, {
-    genre,
-    pitch: pitch.slice(0, 180),
     focusPrompt: focusPrompt.slice(0, 240),
-    ownerCheckQuestion: ownerCheckQuestion ? ownerCheckQuestion.slice(0, 160) : null,
     iconUrl: match.iconUrl,
   });
 }
@@ -1225,186 +987,146 @@ async function assertCanList(profileRow: ProfileRow, universe: RobloxUniverse): 
   }
 }
 
-/** Step 2 of listing: the code is live, so verify ownership, spend the points and publish. */
+/** Step 2: the code is live, so the game joins the queue. A person's first game gets one free turn. */
 export async function completeGameListing(profileRow: ProfileRow, rawSecret: string | undefined) {
   const sb = getExchangeDb();
-  const cost = POINTS_PER_TESTER_SLOT;
-  const points = Number(profileRow.qa_points);
-  requirePoints(profileRow, cost);
-
   const { challenge, universe } = await redeemChallenge("publish", rawSecret, profileRow.id);
   await assertCanList(profileRow, universe);
   const listing = challenge.listing;
-  if (!listing) throw new Error("Your listing details were lost. Please start again.");
+  if (!listing) throw new Error("Your game details were lost. Please start again.");
 
-  if (!(await changePoints(profileRow.id, points, points - cost))) {
-    throw new Error("Your points balance just changed. Get a new code and try again.");
+  const nowIso = new Date().toISOString();
+  if (universe.creator.type === "User" && !profileRow.owner_verified) {
+    const { error } = await sb
+      .from("exchange_profiles")
+      .update({ bio_verified: true, owner_verified: true, claim_locked: false, updated_at: nowIso })
+      .eq("id", profileRow.id);
+    if (error) throw new Error("Could not verify your account. Please try again.");
   }
 
-  try {
-    const nowIso = new Date().toISOString();
-    if (universe.creator.type === "User" && !profileRow.owner_verified) {
-      const { error } = await sb
-        .from("exchange_profiles")
-        .update({ bio_verified: true, owner_verified: true, claim_locked: false, updated_at: nowIso })
-        .eq("id", profileRow.id);
-      if (error) throw new Error("Could not verify your account.");
-    }
+  const { count: ownedCount } = await sb
+    .from("exchange_games")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_profile_id", profileRow.id);
+  const freeTurn = ownedCount === 0 ? 1 : 0;
+  const banked = Number(profileRow.banked_turns);
+  const bankedUsed = banked > 0 && (await changeBankedTurns(sb, profileRow.id, -banked)) ? banked : 0;
 
-    const fields = {
-      owner_profile_id: profileRow.id,
-      universe_id: universe.id,
-      title: universe.name,
-      creator_name: universe.creator.name,
-      icon_url: listing.iconUrl,
-      genre: listing.genre,
-      pitch: listing.pitch,
-      focus_prompt: listing.focusPrompt,
-      owner_check_question: listing.ownerCheckQuestion,
-      ownership_verified: true,
-      active: true,
-    };
-
-    // A listing made before codes existed was never proven, so the real owner takes it over.
-    const { data: old } = await sb
-      .from("exchange_games")
-      .select("*")
-      .eq("place_id", universe.rootPlaceId)
-      .maybeSingle();
-    const oldGame = old as GameRow | null;
-    const { data: saved, error } = oldGame
-      ? await sb
-          .from("exchange_games")
-          .update({
-            ...fields,
-            credits_remaining: Number(oldGame.credits_remaining) + 1,
-            updated_at: nowIso,
-          })
-          .eq("id", oldGame.id)
-          .eq("ownership_verified", false)
-          .select("*")
-          .single()
-      : await sb
-          .from("exchange_games")
-          .insert({
-            ...fields,
-            place_id: universe.rootPlaceId,
-            is_founder_seed: false,
-            credits_remaining: 1,
-            verified_playtests: 0,
-          })
-          .select("*")
-          .single();
-    if (error || !saved) throw new Error("Could not list your game.");
-    return {
-      game: mapGame(saved as GameRow),
-      remainingPoints: points - cost,
-      canCreatePassword: universe.creator.type === "User" && !hasPassword(profileRow),
-    };
-  } catch (err) {
-    await refundPoints(profileRow.id, cost);
-    const reason = err instanceof Error ? err.message : "Could not list your game.";
-    throw new Error(`${reason} Your points were not spent. Get a new code and try again.`);
+  const fields = {
+    owner_profile_id: profileRow.id,
+    universe_id: universe.id,
+    title: universe.name,
+    creator_name: universe.creator.name,
+    icon_url: listing.iconUrl,
+    focus_prompt: listing.focusPrompt,
+    ownership_verified: true,
+    active: true,
+    queued_at: nowIso,
+  };
+  // A listing made before codes existed was never proven, so the real owner takes it over.
+  const { data: old } = await sb
+    .from("exchange_games")
+    .select("*")
+    .eq("place_id", universe.rootPlaceId)
+    .maybeSingle();
+  const oldGame = old as GameRow | null;
+  const { data: saved, error } = oldGame
+    ? await sb
+        .from("exchange_games")
+        .update({
+          ...fields,
+          credits_remaining: Number(oldGame.credits_remaining) + freeTurn + bankedUsed,
+          updated_at: nowIso,
+        })
+        .eq("id", oldGame.id)
+        .eq("ownership_verified", false)
+        .select("*")
+        .single()
+    : await sb
+        .from("exchange_games")
+        .insert({
+          ...fields,
+          place_id: universe.rootPlaceId,
+          pitch: "",
+          credits_remaining: freeTurn + bankedUsed,
+        })
+        .select("*")
+        .single();
+  if (error || !saved) {
+    if (bankedUsed > 0) await changeBankedTurns(sb, profileRow.id, bankedUsed);
+    throw new Error("Could not add your game. Get a new code and try again.");
   }
+  return {
+    game: mapGame(saved as GameRow),
+    turnsLeft: Number((saved as GameRow).credits_remaining),
+    canCreatePassword: universe.creator.type === "User" && !hasPassword(profileRow),
+  };
 }
 
 export async function reviewSubmittedPlaytest(
   ownerProfile: ProfileRow,
-  payload: {
-    playtestId: string;
-    rating: "helpful" | "low_effort";
-    reply?: string;
-  },
+  payload: { playtestId: string; rating: "helpful" | "low_effort" },
 ) {
   const sb = getExchangeDb();
-  const { data: ptData } = await sb
+  const { data } = await sb
     .from("exchange_playtests")
     .select("*")
     .eq("id", payload.playtestId)
     .maybeSingle();
-
-  const pt = ptData as PlaytestRow | null;
-  if (!pt || pt.status !== "submitted") {
-    throw new Error("This report has already been reviewed or is unavailable.");
-  }
-
-  const { data: gameData } = await sb
+  const test = data as PlaytestRow | null;
+  if (!test) throw new Error("That feedback could not be found.");
+  const { data: game } = await sb
     .from("exchange_games")
-    .select("*")
-    .eq("id", pt.game_id)
+    .select("id")
+    .eq("id", test.game_id)
     .eq("owner_profile_id", ownerProfile.id)
     .maybeSingle();
+  if (!game) throw new Error("Only the game's owner can do that.");
 
-  const game = gameData as GameRow | null;
-  if (!game) throw new Error("Only the game owner can review this report.");
+  const helpful = payload.rating === "helpful";
+  const nowIso = new Date().toISOString();
+  const { data: saved } = await sb
+    .from("exchange_playtests")
+    .update({
+      status: helpful ? "approved" : "flagged",
+      owner_rating: payload.rating,
+      reviewed_at: nowIso,
+    })
+    .eq("id", test.id)
+    .eq("status", "submitted")
+    .select("id");
+  if (saved?.length !== 1) throw new Error("You have already answered that one.");
 
   const { data: testerData } = await sb
     .from("exchange_profiles")
     .select("*")
-    .eq("id", pt.tester_profile_id)
+    .eq("id", test.tester_profile_id)
     .maybeSingle();
   const tester = testerData as ProfileRow | null;
-
-  const nowIso = new Date().toISOString();
-  const reply = (payload.reply ?? "").trim().slice(0, 280) || null;
-
-  if (payload.rating === "helpful") {
-    await sb
-      .from("exchange_playtests")
-      .update({
-        status: "approved",
-        owner_rating: "helpful",
-        owner_reply: reply,
-        reviewed_at: nowIso,
-      })
-      .eq("id", pt.id);
-
+  if (helpful) {
     if (tester) {
       await sb
         .from("exchange_profiles")
-        .update({
-          helpful_count: Number(tester.helpful_count) + 1,
-          updated_at: nowIso,
-        })
+        .update({ helpful_count: Number(tester.helpful_count) + 1, updated_at: nowIso })
         .eq("id", tester.id);
     }
     return { status: "approved" as const };
   }
 
-  // Flagged as low-effort -> refund owner's slot and apply quality guardrails on tester
-  await sb
-    .from("exchange_playtests")
-    .update({
-      status: "flagged",
-      owner_rating: "low_effort",
-      owner_reply: reply,
-      reviewed_at: nowIso,
-    })
-    .eq("id", pt.id);
-
-  await sb
-    .from("exchange_games")
-    .update({
-      credits_remaining: Number(game.credits_remaining) + 1,
-      verified_playtests: Math.max(0, Number(game.verified_playtests) - 1),
-      updated_at: nowIso,
-    })
-    .eq("id", game.id);
-
+  // Not useful: the owner gets the turn back and the tester loses the one they earned.
+  await changeTurns(sb, test.game_id, 1, { tested: -1 });
   if (tester) {
-    const nextFlags = Number(tester.flagged_count) + 1;
-    const cooldown =
-      nextFlags >= 2 ? new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString() : tester.cooldown_until;
+    await takeTurnBack(sb, tester.id);
+    const flags = Number(tester.flagged_count) + 1;
     await sb
       .from("exchange_profiles")
       .update({
-        qa_points: Math.max(0, Number(tester.qa_points) - Number(pt.points_awarded)),
-        flagged_count: nextFlags,
-        cooldown_until: cooldown,
+        flagged_count: flags,
+        cooldown_until:
+          flags >= 2 ? new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString() : tester.cooldown_until,
         updated_at: nowIso,
       })
       .eq("id", tester.id);
   }
-
   return { status: "flagged" as const };
 }

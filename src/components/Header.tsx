@@ -8,7 +8,7 @@ const NAV = [
   { href: "#features", label: "Features" },
   { href: "#preview", label: "Preview" },
   { href: "#get-the-app", label: "Download" },
-  { href: "/exchange", label: "QA Exchange" },
+  { href: "/exchange", label: "Playtest Exchange" },
   { href: "#faq", label: "FAQ" },
 ];
 

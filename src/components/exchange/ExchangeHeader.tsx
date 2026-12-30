@@ -18,7 +18,7 @@ export function ExchangeHeader({ profile, loading, onSignIn, onPassword, onSignO
     <header className="ex-topbar">
       <div className="container ex-topbar-inner">
         <Link href="/" className="brand-link ex-logo" aria-label="RobloxPlaytest home">
-          <Brand subtitle="Peer QA Exchange" />
+          <Brand subtitle="Playtest Exchange" />
         </Link>
         {profile ? (
           <AccountMenu profile={profile} onPassword={onPassword} onSignOut={onSignOut} />
@@ -74,8 +74,6 @@ function AccountMenu({
     action();
   }
 
-  const points = profile.qaPoints.toLocaleString("en-GB");
-
   return (
     <div
       className="ex-account"
@@ -90,11 +88,11 @@ function AccountMenu({
         className="ex-account-btn"
         aria-expanded={open}
         aria-controls="ex-account-menu"
-        aria-label={`Account @${profile.robloxUsername}, ${points} pts`}
+        aria-label={`Account @${profile.robloxUsername}`}
         onClick={() => setOpen((v) => !v)}
         data-testid="account-menu-btn"
       >
-        <span>{points} pts</span>
+        <span className="ex-account-name">@{profile.robloxUsername}</span>
         <span className="ex-avatar" aria-hidden="true">
           {profile.robloxUsername.charAt(0)}
           {profile.avatarUrl ? (
@@ -113,7 +111,7 @@ function AccountMenu({
           {profile.ownerVerified ? (
             <span className="is-verified">Verified Creator ✓</span>
           ) : (
-            <span>Not verified. Points are saved in this browser only.</span>
+            <span>Not verified. Saved in this browser only.</span>
           )}
         </div>
         {profile.ownerVerified ? (

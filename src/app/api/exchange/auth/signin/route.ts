@@ -6,13 +6,11 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       username?: string;
-      referralCode?: string;
       universeId?: number;
       password?: string;
       useCode?: boolean;
     };
     const result = await signInWithUsername(String(body.username ?? ""), {
-      referralCode: String(body.referralCode ?? ""),
       universeId: Number(body.universeId) || undefined,
       password: typeof body.password === "string" ? body.password : undefined,
       useCode: body.useCode === true,

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ExchangeApp } from "@/components/exchange/ExchangeApp";
 
 export const metadata: Metadata = {
-  title: "Peer QA Playtest Exchange · RobloxPlaytest",
+  title: "Playtest Exchange",
   description:
-    "Playtest fellow indie Roblox games for 8+ minutes with real bug and UX feedback, and earn verified testers for your own game.",
+    "Get your Roblox game tested by other devs. Test one game for 8 minutes, get one test back. Free.",
 };
 
 export default function ExchangePage() {
