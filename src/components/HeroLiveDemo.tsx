@@ -216,19 +216,9 @@ export function HeroLiveDemo() {
 
       {/* Main TikTok LIVE split stage */}
       <div className="hero-demo-stage">
-        {/* LEFT: TikTok LIVE Roblox Stream Canvas */}
-        <div className="hero-stream-canvas">
-          <Image
-            src="/media/hero/gameplay.jpg"
-            alt="Roblox parkour gameplay running on a TikTok LIVE stream"
-            fill
-            sizes="(max-width: 860px) 100vw, 680px"
-            priority
-            className="hero-stream-bg"
-          />
-          <div className="hero-stream-vignette" aria-hidden="true" />
-
-          {/* TikTok LIVE top overlay HUD */}
+        {/* LEFT: Stacked TikTok LIVE Stream (Header -> Unobstructed Gameplay -> Queue Slot) */}
+        <div className="hero-stream-col">
+          {/* TikTok LIVE top header bar (above gameplay, never covering it) */}
           <div className="tt-live-hud">
             <div className="tt-host-pill">
               <span className="tt-avatar" aria-hidden="true">R</span>
@@ -245,126 +235,140 @@ export function HeroLiveDemo() {
             </div>
           </div>
 
-          {/* Stream gameplay caption pill (bottom-left) */}
-          <div className="tt-stream-tag" aria-hidden="true">
-            <span className="tt-stream-tag-dot" />
-            Playing Roblox · Testing viewer games
-          </div>
-
-          {/* BEFORE OVERLAY: Messy white Windows Notepad window */}
-          <div
-            className={`hero-notepad-wrap state-${phase}`}
-            aria-hidden={phase === "after"}
-          >
-            <div className="win-notepad">
-              <div className="win-notepad-titlebar">
-                <span className="win-notepad-title">queue.txt - Notepad</span>
-                <span className="win-notepad-btns" aria-hidden="true">
-                  <span>&#8211;</span>
-                  <span>&#9633;</span>
-                  <span className={`win-notepad-close${phase === "transition" ? " closing" : ""}`}>
-                    &#10005;
-                  </span>
-                </span>
-              </div>
-              <div className="win-notepad-menu" aria-hidden="true">
-                <span>File</span>
-                <span>Edit</span>
-                <span>Format</span>
-                <span>View</span>
-                <span>Help</span>
-              </div>
-              <div className="win-notepad-body">
-                <div className="win-notepad-heading">queue</div>
-                <div className="win-notepad-divider">---------------------</div>
-                {NOTEPAD_LINES.slice(0, notepadVisibleCount).map((line, i) => (
-                  <div key={line} className="win-notepad-line">
-                    {line}
-                    {i === notepadVisibleCount - 1 ? <span className="win-caret" aria-hidden="true" /> : null}
-                  </div>
-                ))}
-              </div>
-              <div className="win-notepad-sticker" aria-hidden="true">
-                STOP SPAMMING PLS!!
-              </div>
+          {/* TOP: 100% unobstructed Roblox gameplay video */}
+          <div className="hero-video-box">
+            <Image
+              src="/media/hero/gameplay.jpg"
+              alt="Roblox parkour gameplay running on a TikTok LIVE stream"
+              fill
+              sizes="(max-width: 860px) 100vw, 680px"
+              priority
+              className="hero-stream-bg"
+            />
+            <div className="hero-stream-vignette" aria-hidden="true" />
+            <div className="tt-stream-tag" aria-hidden="true">
+              <span className="tt-stream-tag-dot" />
+              Playing Roblox · Testing viewer games
             </div>
-
-            {phase === "transition" ? (
-              <div className="notepad-dismiss-badge" aria-hidden="true">
-                &#10005; Ditch Notepad
-              </div>
-            ) : null}
           </div>
 
-          {/* AFTER OVERLAY: Clean RobloxPlaytest Pop-Out Window */}
-          <div
-            className={`hero-popout-wrap state-${phase}`}
-            aria-hidden={phase !== "after"}
-          >
-            <div className="rp-popout">
-              {/* Now Playing Hero */}
-              <div className={`rp-now-card${showHereConfirmed ? " confirmed-pulse" : ""}`}>
-                <Image
-                  src="/media/hero/brookhaven.png"
-                  alt="Brookhaven RP icon"
-                  width={48}
-                  height={48}
-                  className="rp-now-icon"
-                />
-                <div className="rp-now-info">
-                  <div className="rp-now-top">
-                    <span className="rp-now-badge">NOW PLAYING ✓</span>
-                    <span className="rp-timer-pill">⏱ {playTimerText}</span>
-                  </div>
-                  <div className="rp-now-title">Brookhaven RP</div>
-                  <div className="rp-now-req">
-                    <span>Requested by @alex_plays</span>
-                    {showHereConfirmed ? (
-                      <span className="rp-here-chip">!here ✓</span>
-                    ) : null}
-                  </div>
+          {/* BOTTOM: Dedicated queue slot underneath the gameplay */}
+          <div className="hero-queue-slot">
+            {/* BEFORE: Messy white Windows Notepad awkwardly placed below the game */}
+            <div
+              className={`hero-notepad-wrap state-${phase}`}
+              aria-hidden={phase === "after"}
+            >
+              <div className="win-notepad">
+                <div className="win-notepad-titlebar">
+                  <span className="win-notepad-title">queue.txt - Notepad</span>
+                  <span className="win-notepad-btns" aria-hidden="true">
+                    <span>&#8211;</span>
+                    <span>&#9633;</span>
+                    <span className={`win-notepad-close${phase === "transition" ? " closing" : ""}`}>
+                      &#10005;
+                    </span>
+                  </span>
+                </div>
+                <div className="win-notepad-menu" aria-hidden="true">
+                  <span>File</span>
+                  <span>Edit</span>
+                  <span>Format</span>
+                  <span>View</span>
+                  <span>Help</span>
+                </div>
+                <div className="win-notepad-body">
+                  <div className="win-notepad-heading">queue</div>
+                  <div className="win-notepad-divider">---------------------</div>
+                  {NOTEPAD_LINES.slice(0, notepadVisibleCount).map((line, i) => (
+                    <div key={line} className="win-notepad-line">
+                      {line}
+                      {i === notepadVisibleCount - 1 ? <span className="win-caret" aria-hidden="true" /> : null}
+                    </div>
+                  ))}
+                </div>
+                <div className="win-notepad-sticker" aria-hidden="true">
+                  STOP SPAMMING PLS!!
                 </div>
               </div>
 
-              {/* Join instruction bar */}
-              <div className="rp-join-bar">
-                Type <span className="rp-cmd-chip">!play</span> followed by Game - Creator or URL
-              </div>
+              {phase === "transition" ? (
+                <div className="notepad-dismiss-badge" aria-hidden="true">
+                  &#10005; Ditch Notepad
+                </div>
+              ) : null}
+            </div>
 
-              {/* Queue header */}
-              <div className="rp-queue-head">
-                <span>UP NEXT IN QUEUE</span>
-                <span className="rp-queue-count">{visibleQueue.length} in queue</span>
-              </div>
-
-              {/* Queue rows */}
-              <ul className="rp-queue-list">
-                {visibleQueue.map((entry) => (
-                  <li
-                    key={entry.title}
-                    className={`rp-queue-row${entry.isNew ? " is-new" : ""}`}
-                  >
-                    <span className="rp-pos">#{entry.pos}</span>
-                    <Image
-                      src={entry.icon}
-                      alt={`${entry.title} icon`}
-                      width={28}
-                      height={28}
-                      className="rp-row-icon"
-                    />
-                    <div className="rp-row-text">
-                      <span className="rp-row-title">{entry.title}</span>
-                      <span className="rp-row-user">{entry.user}</span>
+            {/* AFTER: Neat RobloxPlaytest Pop-Out Window aligned cleanly below the game */}
+            <div
+              className={`hero-popout-wrap state-${phase}`}
+              aria-hidden={phase !== "after"}
+            >
+              <div className="rp-popout">
+                {/* Now Playing Hero */}
+                <div className={`rp-now-card${showHereConfirmed ? " confirmed-pulse" : ""}`}>
+                  <Image
+                    src="/media/hero/brookhaven.png"
+                    alt="Brookhaven RP icon"
+                    width={42}
+                    height={42}
+                    className="rp-now-icon"
+                  />
+                  <div className="rp-now-info">
+                    <div className="rp-now-top">
+                      <span className="rp-now-badge">NOW PLAYING ✓</span>
+                      <span className="rp-timer-pill">⏱ {playTimerText}</span>
                     </div>
-                    {entry.giftDiamonds ? (
-                      <span className="rp-gift-pill">🎁 {entry.giftDiamonds} 💎</span>
-                    ) : null}
-                    {entry.isNew ? (
-                      <span className="rp-new-pill">NEW IN QUEUE</span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
+                    <div className="rp-now-title">Brookhaven RP</div>
+                    <div className="rp-now-req">
+                      <span>Requested by @alex_plays</span>
+                      {showHereConfirmed ? (
+                        <span className="rp-here-chip">!here ✓</span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Join instruction bar */}
+                <div className="rp-join-bar">
+                  Type <span className="rp-cmd-chip">!play</span> followed by Game - Creator or URL
+                </div>
+
+                {/* Queue header */}
+                <div className="rp-queue-head">
+                  <span>UP NEXT IN QUEUE</span>
+                  <span className="rp-queue-count">{visibleQueue.length} in queue</span>
+                </div>
+
+                {/* Queue rows */}
+                <ul className="rp-queue-list">
+                  {visibleQueue.map((entry) => (
+                    <li
+                      key={entry.title}
+                      className={`rp-queue-row${entry.isNew ? " is-new" : ""}`}
+                    >
+                      <span className="rp-pos">#{entry.pos}</span>
+                      <Image
+                        src={entry.icon}
+                        alt={`${entry.title} icon`}
+                        width={24}
+                        height={24}
+                        className="rp-row-icon"
+                      />
+                      <div className="rp-row-text">
+                        <span className="rp-row-title">{entry.title}</span>
+                        <span className="rp-row-user">{entry.user}</span>
+                      </div>
+                      {entry.giftDiamonds ? (
+                        <span className="rp-gift-pill">🎁 {entry.giftDiamonds} 💎</span>
+                      ) : null}
+                      {entry.isNew ? (
+                        <span className="rp-new-pill">NEW IN QUEUE</span>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </div>
