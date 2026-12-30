@@ -2,7 +2,10 @@ import crypto from "node:crypto";
 import type { NextRequest } from "next/server";
 import { searchRobloxGames } from "@/lib/online/roblox";
 import { createAdminSupabase, hashSecret } from "@/lib/online/supabase";
-import { fetchRobloxUserById, lookupRobloxUserByUsername } from "./robloxVerify";
+import {
+  fetchRobloxUserPublicGames,
+  lookupRobloxUserByUsername,
+} from "./robloxVerify";
 import {
   DAILY_PLAYTEST_CAP,
   DIAGNOSTIC_TAGS,
@@ -56,6 +59,25 @@ function generateReferralCode(): string {
   return out;
 }
 
+function hashPasscode(passcode: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(passcode, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPasscode(passcode: string, stored: string): boolean {
+  const [salt, keyHex] = stored.split(":");
+  if (!salt || !keyHex) return false;
+  try {
+    const keyBuf = Buffer.from(keyHex, "hex");
+    const derivedBuf = crypto.scryptSync(passcode, salt, keyBuf.length);
+    if (keyBuf.length !== derivedBuf.length) return false;
+    return crypto.timingSafeEqual(keyBuf, derivedBuf);
+  } catch {
+    return false;
+  }
+}
+
 interface ProfileRow {
   id: string;
   roblox_user_id: number;
@@ -64,6 +86,8 @@ interface ProfileRow {
   avatar_url: string | null;
   account_created_at: string;
   bio_verified: boolean;
+  owner_verified: boolean;
+  passcode_hash: string | null;
   pending_bio_code: string | null;
   pending_bio_expires_at: string | null;
   session_token_hash: string | null;
@@ -150,6 +174,7 @@ function mapProfile(row: ProfileRow, dailyCompletedCount: number): ExchangeProfi
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
     bioVerified: Boolean(row.bio_verified),
+    ownerVerified: Boolean(row.owner_verified),
     qaPoints: Number(row.qa_points),
     completedPlaytests: Number(row.completed_playtests),
     helpfulCount: Number(row.helpful_count),
@@ -238,7 +263,16 @@ async function autoApproveStaleReports(): Promise<void> {
     .lt("submitted_at", cutoff);
 }
 
-export async function startBioVerification(rawUsername: string, rawReferralCode?: string) {
+export async function signInWithRobloxPasscode(
+  rawUsername: string,
+  rawPasscode: string,
+  rawReferralCode?: string,
+) {
+  const passcode = (rawPasscode ?? "").trim();
+  if (passcode.length < 6) {
+    throw new Error("Choose a passcode of at least 6 characters.");
+  }
+
   const user = await lookupRobloxUserByUsername(rawUsername);
   if (!user) {
     throw new Error("Could not find that Roblox username. Check the spelling and try again.");
@@ -252,6 +286,135 @@ export async function startBioVerification(rawUsername: string, rawReferralCode?
   if (ageDays < MIN_ACCOUNT_AGE_DAYS) {
     throw new Error(
       `Roblox accounts must be at least ${MIN_ACCOUNT_AGE_DAYS} days old to prevent alt-account farming.`,
+    );
+  }
+
+  const sb = getExchangeDb();
+  const rawSessionToken = crypto.randomBytes(32).toString("hex");
+  const tokenHash = hashSecret(rawSessionToken);
+  const nowIso = new Date().toISOString();
+
+  const { data: existing } = await sb
+    .from("exchange_profiles")
+    .select("*")
+    .eq("roblox_user_id", user.id)
+    .maybeSingle();
+
+  let savedRow: ProfileRow | null = null;
+
+  if (existing) {
+    const row = existing as ProfileRow;
+    if (row.passcode_hash) {
+      if (!verifyPasscode(passcode, row.passcode_hash)) {
+        throw new Error(
+          `Incorrect passcode for @${user.name}. If you own this Roblox account and forgot your passcode, use 'Verify Ownership / Reset' to reset it.`,
+        );
+      }
+      const { data: updated, error } = await sb
+        .from("exchange_profiles")
+        .update({
+          roblox_username: user.name,
+          display_name: user.displayName,
+          avatar_url: user.avatarUrl,
+          bio_verified: true,
+          pending_bio_code: null,
+          pending_bio_expires_at: null,
+          session_token_hash: tokenHash,
+          updated_at: nowIso,
+        })
+        .eq("id", row.id)
+        .select("*")
+        .single();
+      if (error || !updated) {
+        throw new Error("Could not sign in right now. Please try again.");
+      }
+      savedRow = updated as ProfileRow;
+    } else {
+      const { data: updated, error } = await sb
+        .from("exchange_profiles")
+        .update({
+          roblox_username: user.name,
+          display_name: user.displayName,
+          avatar_url: user.avatarUrl,
+          passcode_hash: hashPasscode(passcode),
+          bio_verified: true,
+          pending_bio_code: null,
+          pending_bio_expires_at: null,
+          session_token_hash: tokenHash,
+          updated_at: nowIso,
+        })
+        .eq("id", row.id)
+        .select("*")
+        .single();
+      if (error || !updated) {
+        throw new Error("Could not finish setting up your passcode. Please try again.");
+      }
+      savedRow = updated as ProfileRow;
+    }
+  } else {
+    let referredById: string | null = null;
+    const refClean = (rawReferralCode ?? "").trim().toUpperCase();
+    if (refClean) {
+      const { data: referrer } = await sb
+        .from("exchange_profiles")
+        .select("id")
+        .eq("referral_code", refClean)
+        .maybeSingle();
+      if (referrer?.id) referredById = referrer.id as string;
+    }
+
+    const { data: inserted, error } = await sb
+      .from("exchange_profiles")
+      .insert({
+        roblox_user_id: user.id,
+        roblox_username: user.name,
+        display_name: user.displayName,
+        avatar_url: user.avatarUrl,
+        account_created_at: user.created,
+        bio_verified: true,
+        owner_verified: false,
+        passcode_hash: hashPasscode(passcode),
+        session_token_hash: tokenHash,
+        referral_code: generateReferralCode(),
+        referred_by_profile_id: referredById,
+      })
+      .select("*")
+      .single();
+
+    if (error || !inserted) {
+      throw new Error(`Could not create profile: ${error?.message || "unknown error"}`);
+    }
+    savedRow = inserted as ProfileRow;
+  }
+
+  const dailyCount = await getDailyPlaytestCount(savedRow.id);
+  return {
+    sessionToken: rawSessionToken,
+    profile: mapProfile(savedRow, dailyCount),
+  };
+}
+
+export async function startGameOwnershipVerification(rawUsername: string, rawReferralCode?: string) {
+  const user = await lookupRobloxUserByUsername(rawUsername);
+  if (!user) {
+    throw new Error("Could not find that Roblox username. Check the spelling and try again.");
+  }
+  if (user.isBanned) {
+    throw new Error("This Roblox account is currently restricted and cannot join.");
+  }
+
+  const createdMs = Date.parse(user.created);
+  const ageDays = Number.isFinite(createdMs) ? (Date.now() - createdMs) / (1000 * 60 * 60 * 24) : 0;
+  if (ageDays < MIN_ACCOUNT_AGE_DAYS) {
+    throw new Error(
+      `Roblox accounts must be at least ${MIN_ACCOUNT_AGE_DAYS} days old to prevent alt-account farming.`,
+    );
+  }
+
+  const games = await fetchRobloxUserPublicGames(user.id);
+  if (games.length === 0) {
+    throw new Error(
+      `No public Roblox experiences found on @${user.name}. Use Quick Sign In instead, or publish any place first.`,
     );
   }
 
@@ -296,6 +459,7 @@ export async function startBioVerification(rawUsername: string, rawReferralCode?
       avatar_url: user.avatarUrl,
       account_created_at: user.created,
       bio_verified: false,
+      owner_verified: false,
       pending_bio_code: bioCode,
       pending_bio_expires_at: expiresAt,
       referral_code: generateReferralCode(),
@@ -313,12 +477,25 @@ export async function startBioVerification(rawUsername: string, rawReferralCode?
     avatarUrl: user.avatarUrl,
     bioCode,
     expiresAt,
+    sampleGames: games.slice(0, 3).map((g) => ({
+      id: g.id,
+      name: g.name,
+      rootPlaceId: g.rootPlaceId,
+    })),
   };
 }
 
-export async function completeBioVerification(robloxUserId: number) {
+export async function completeGameOwnershipVerification(
+  robloxUserId: number,
+  rawNewPasscode?: string,
+) {
   if (!Number.isSafeInteger(robloxUserId) || robloxUserId <= 0) {
     throw new Error("Invalid Roblox user ID.");
+  }
+
+  const newPasscode = (rawNewPasscode ?? "").trim();
+  if (newPasscode.length > 0 && newPasscode.length < 6) {
+    throw new Error("New passcode must be at least 6 characters (or leave blank to keep current).");
   }
 
   const sb = getExchangeDb();
@@ -336,31 +513,43 @@ export async function completeBioVerification(robloxUserId: number) {
     throw new Error("Verification code expired. Request a fresh code and try again.");
   }
 
-  const liveUser = await fetchRobloxUserById(robloxUserId);
-  if (!liveUser) {
-    throw new Error("Could not reach Roblox to read your profile bio. Try again in a moment.");
-  }
-  if (!liveUser.description.toUpperCase().includes(row.pending_bio_code.toUpperCase())) {
+  const games = await fetchRobloxUserPublicGames(robloxUserId);
+  if (games.length === 0) {
     throw new Error(
-      `Code "${row.pending_bio_code}" was not found in @${liveUser.name}'s Roblox About/Bio yet. Save your profile on Roblox and click Verify again.`,
+      `No public Roblox experiences found on @${row.roblox_username}. Publish a place or use Quick Sign In.`,
+    );
+  }
+
+  const codeUpper = row.pending_bio_code.toUpperCase();
+  const matchedGame = games.find((g) => g.description.toUpperCase().includes(codeUpper));
+  if (!matchedGame) {
+    const checkedNames = games
+      .slice(0, 3)
+      .map((g) => `"${g.name}"`)
+      .join(", ");
+    throw new Error(
+      `Checked public game descriptions (${checkedNames}) for "${row.pending_bio_code}". Paste the code at the bottom of one of your game descriptions, save it on Roblox, then click Verify again.`,
     );
   }
 
   const rawSessionToken = crypto.randomBytes(32).toString("hex");
   const tokenHash = hashSecret(rawSessionToken);
 
+  const updateFields: Record<string, unknown> = {
+    bio_verified: true,
+    owner_verified: true,
+    pending_bio_code: null,
+    pending_bio_expires_at: null,
+    session_token_hash: tokenHash,
+    updated_at: new Date().toISOString(),
+  };
+  if (newPasscode.length >= 6) {
+    updateFields.passcode_hash = hashPasscode(newPasscode);
+  }
+
   const { data: updated, error } = await sb
     .from("exchange_profiles")
-    .update({
-      roblox_username: liveUser.name,
-      display_name: liveUser.displayName,
-      avatar_url: liveUser.avatarUrl,
-      bio_verified: true,
-      pending_bio_code: null,
-      pending_bio_expires_at: null,
-      session_token_hash: tokenHash,
-      updated_at: new Date().toISOString(),
-    })
+    .update(updateFields)
     .eq("id", row.id)
     .select("*")
     .single();
@@ -373,8 +562,12 @@ export async function completeBioVerification(robloxUserId: number) {
   return {
     sessionToken: rawSessionToken,
     profile: mapProfile(updated as ProfileRow, dailyCount),
+    matchedGameName: matchedGame.name,
   };
 }
+
+export { startGameOwnershipVerification as startBioVerification };
+export { completeGameOwnershipVerification as completeBioVerification };
 
 export async function getExchangeOverview(
   profileRow: ProfileRow | null,

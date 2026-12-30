@@ -50,6 +50,7 @@ export interface ExchangeProfileDTO {
   displayName: string;
   avatarUrl: string | null;
   bioVerified: boolean;
+  ownerVerified: boolean;
   qaPoints: number;
   completedPlaytests: number;
   helpfulCount: number;

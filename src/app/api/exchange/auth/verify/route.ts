@@ -1,11 +1,23 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { completeBioVerification, EXCHANGE_COOKIE_NAME } from "@/lib/exchange/service";
+import {
+  completeGameOwnershipVerification,
+  EXCHANGE_COOKIE_NAME,
+} from "@/lib/exchange/service";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as { robloxUserId?: number };
-    const result = await completeBioVerification(Number(body.robloxUserId));
-    const res = NextResponse.json({ profile: result.profile });
+    const body = (await req.json().catch(() => ({}))) as {
+      robloxUserId?: number;
+      newPasscode?: string;
+    };
+    const result = await completeGameOwnershipVerification(
+      Number(body.robloxUserId),
+      body.newPasscode,
+    );
+    const res = NextResponse.json({
+      profile: result.profile,
+      matchedGameName: result.matchedGameName,
+    });
     res.cookies.set({
       name: EXCHANGE_COOKIE_NAME,
       value: result.sessionToken,

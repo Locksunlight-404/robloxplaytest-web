@@ -696,6 +696,8 @@
 
 .ex-modal {
   width: min(480px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   padding: 24px;
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -704,6 +706,73 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.ex-modal-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.ex-modal-tab {
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  white-space: normal;
+}
+
+.ex-modal-tab.active {
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.36);
+}
+
+.ex-modal-error {
+  margin-bottom: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ex-sample-games {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.ex-sample-games ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: #e2e8f0;
+}
+
+.ex-owner-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--green-soft);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86efac;
+  font-weight: 800;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.ex-cta-mobile {
+  display: none;
 }
 
 .ex-modal-head {
@@ -763,6 +832,24 @@
   .ex-topbar-right .btn {
     padding: 0 11px;
     font-size: 12px;
+    min-height: 40px;
+  }
+
+  .ex-cta-desktop {
+    display: none;
+  }
+
+  .ex-cta-mobile {
+    display: inline;
+  }
+
+  .ex-modal {
+    padding: 18px 16px;
+  }
+
+  .ex-modal-tab {
+    font-size: 11.5px;
+    padding: 5px 6px;
     min-height: 40px;
   }
 

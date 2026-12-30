@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { startBioVerification } from "@/lib/exchange/service";
+import { startGameOwnershipVerification } from "@/lib/exchange/service";
 
 export async function POST(req: NextRequest) {
   try {
@@ -7,7 +7,7 @@ export async function POST(req: NextRequest) {
       username?: string;
       referralCode?: string;
     };
-    const result = await startBioVerification(body.username ?? "", body.referralCode);
+    const result = await startGameOwnershipVerification(body.username ?? "", body.referralCode);
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not start verification.";

@@ -10,6 +10,13 @@ export interface RobloxPublicUser {
   avatarUrl: string | null;
 }
 
+export interface RobloxPublicGame {
+  id: number;
+  name: string;
+  description: string;
+  rootPlaceId: number | null;
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T | null> {
   try {
     const res = await fetch(url, {
@@ -64,6 +71,31 @@ export async function fetchRobloxUserById(robloxUserId: number): Promise<RobloxP
     isBanned: Boolean(user.isBanned),
     avatarUrl,
   };
+}
+
+export async function fetchRobloxUserPublicGames(
+  robloxUserId: number,
+): Promise<RobloxPublicGame[]> {
+  const res = await fetchJson<{
+    data?: Array<{
+      id?: number;
+      name?: string;
+      description?: string | null;
+      rootPlace?: { id?: number } | null;
+    }>;
+  }>(`https://games.roblox.com/v2/users/${robloxUserId}/games?accessFilter=Public&limit=50`);
+
+  const games: RobloxPublicGame[] = [];
+  for (const item of res?.data ?? []) {
+    if (!item?.id || !item.name) continue;
+    games.push({
+      id: Number(item.id),
+      name: item.name,
+      description: typeof item.description === "string" ? item.description : "",
+      rootPlaceId: item.rootPlace?.id ? Number(item.rootPlace.id) : null,
+    });
+  }
+  return games;
 }
 
 export async function lookupRobloxUserByUsername(rawUsername: string): Promise<RobloxPublicUser | null> {
