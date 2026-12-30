@@ -1,11 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { addOrTopUpExchangeGame, getSessionProfileRow } from "@/lib/exchange/service";
+import { setChallengeCookie } from "@/lib/exchange/cookies";
+import { getSessionProfileRow, startGameListing, topUpExchangeGame } from "@/lib/exchange/service";
 
 export async function POST(req: NextRequest) {
   try {
     const profile = await getSessionProfileRow(req);
     if (!profile) {
-      return NextResponse.json({ error: "Please verify your Roblox account first." }, { status: 401 });
+      return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     }
     const body = (await req.json().catch(() => ({}))) as {
       action?: "create" | "topup";
@@ -17,17 +18,13 @@ export async function POST(req: NextRequest) {
       ownerCheckQuestion?: string;
       slots?: number;
     };
-    const result = await addOrTopUpExchangeGame(profile, {
-      action: body.action === "topup" ? "topup" : "create",
-      gameId: body.gameId,
-      robloxInput: body.robloxInput,
-      genre: body.genre,
-      pitch: body.pitch,
-      focusPrompt: body.focusPrompt,
-      ownerCheckQuestion: body.ownerCheckQuestion,
-      slots: body.slots,
-    });
-    return NextResponse.json(result);
+    if (body.action === "topup") {
+      return NextResponse.json(await topUpExchangeGame(profile, body.gameId ?? "", body.slots));
+    }
+    const started = await startGameListing(profile, body);
+    const res = NextResponse.json({ code: started.code });
+    setChallengeCookie(res, started.challengeSecret);
+    return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not save game listing.";
     return NextResponse.json({ error: message }, { status: 400 });

@@ -3,8 +3,12 @@ import type { NextRequest } from "next/server";
 import { searchRobloxGames } from "@/lib/online/roblox";
 import { createAdminSupabase, hashSecret } from "@/lib/online/supabase";
 import {
+  checkExperienceDescriptionContainsCode,
+  fetchRobloxUniverse,
   fetchRobloxUserPublicGames,
   lookupRobloxUserByUsername,
+  type RobloxPublicUser,
+  type RobloxUniverse,
 } from "./robloxVerify";
 import {
   DAILY_PLAYTEST_CAP,
@@ -19,6 +23,7 @@ import {
   STARTER_BONUS_POINTS,
   STREAK_BONUS_DAYS,
   STREAM_READY_THRESHOLD,
+  type ExchangeCodeDTO,
   type ExchangeGameDTO,
   type ExchangeOverviewDTO,
   type ExchangePlaytestDTO,
@@ -26,6 +31,9 @@ import {
 } from "./types";
 
 export const EXCHANGE_COOKIE_NAME = "rpx_session";
+export const CHALLENGE_COOKIE_NAME = "rpx_challenge";
+export const SESSION_TTL_SEC = 90 * 24 * 60 * 60;
+export const CHALLENGE_TTL_SEC = 20 * 60;
 
 function getServerAdminSecret(): string {
   const secret = (process.env.ADMIN_SECRET ?? "").trim();
@@ -39,7 +47,7 @@ function getExchangeDb() {
   return createAdminSupabase(getServerAdminSecret());
 }
 
-function generateBioCode(): string {
+function generateOwnershipCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "RPX-";
   const bytes = crypto.randomBytes(5);
@@ -59,25 +67,6 @@ function generateReferralCode(): string {
   return out;
 }
 
-function hashPasscode(passcode: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const derived = crypto.scryptSync(passcode, salt, 64).toString("hex");
-  return `${salt}:${derived}`;
-}
-
-function verifyPasscode(passcode: string, stored: string): boolean {
-  const [salt, keyHex] = stored.split(":");
-  if (!salt || !keyHex) return false;
-  try {
-    const keyBuf = Buffer.from(keyHex, "hex");
-    const derivedBuf = crypto.scryptSync(passcode, salt, keyBuf.length);
-    if (keyBuf.length !== derivedBuf.length) return false;
-    return crypto.timingSafeEqual(keyBuf, derivedBuf);
-  } catch {
-    return false;
-  }
-}
-
 interface ProfileRow {
   id: string;
   roblox_user_id: number;
@@ -87,10 +76,7 @@ interface ProfileRow {
   account_created_at: string;
   bio_verified: boolean;
   owner_verified: boolean;
-  passcode_hash: string | null;
-  pending_bio_code: string | null;
-  pending_bio_expires_at: string | null;
-  session_token_hash: string | null;
+  claim_locked: boolean;
   qa_points: number;
   completed_playtests: number;
   helpful_count: number;
@@ -116,11 +102,35 @@ interface GameRow {
   focus_prompt: string;
   owner_check_question: string | null;
   is_founder_seed: boolean;
+  ownership_verified: boolean;
   credits_remaining: number;
   verified_playtests: number;
   stream_ready: boolean;
   active: boolean;
   created_at: string;
+}
+
+interface ListingDraft {
+  genre: string;
+  pitch: string;
+  focusPrompt: string;
+  ownerCheckQuestion: string | null;
+  iconUrl: string | null;
+}
+
+interface ChallengeRow {
+  secret_hash: string;
+  purpose: "signin" | "publish";
+  profile_id: string;
+  roblox_user_id: number;
+  universe_id: number;
+  place_id: number;
+  creator_type: string;
+  creator_id: number;
+  code: string;
+  listing: ListingDraft | null;
+  expires_at: string;
+  used_at: string | null;
 }
 
 interface PlaytestRow {
@@ -157,6 +167,7 @@ function mapGame(row: GameRow): ExchangeGameDTO {
     focusPrompt: row.focus_prompt,
     ownerCheckQuestion: row.owner_check_question,
     isFounderSeed: Boolean(row.is_founder_seed),
+    ownershipVerified: Boolean(row.ownership_verified),
     creditsRemaining: Number(row.credits_remaining),
     verifiedPlaytests: Number(row.verified_playtests),
     streamReady: Boolean(row.stream_ready),
@@ -231,11 +242,18 @@ export async function getSessionProfileRow(req: NextRequest): Promise<ProfileRow
 
   const sb = getExchangeDb();
   const tokenHash = hashSecret(rawToken);
+  const { data: session } = await sb
+    .from("exchange_sessions")
+    .select("profile_id")
+    .eq("token_hash", tokenHash)
+    .gt("expires_at", new Date().toISOString())
+    .maybeSingle();
+  if (!session) return null;
+
   const { data } = await sb
     .from("exchange_profiles")
     .select("*")
-    .eq("session_token_hash", tokenHash)
-    .eq("bio_verified", true)
+    .eq("id", session.profile_id)
     .maybeSingle();
 
   return (data as ProfileRow | null) ?? null;
@@ -263,16 +281,26 @@ async function autoApproveStaleReports(): Promise<void> {
     .lt("submitted_at", cutoff);
 }
 
-export async function signInWithRobloxPasscode(
-  rawUsername: string,
-  rawPasscode: string,
-  rawReferralCode?: string,
-) {
-  const passcode = (rawPasscode ?? "").trim();
-  if (passcode.length < 6) {
-    throw new Error("Choose a passcode of at least 6 characters.");
-  }
+async function createSession(profileId: string): Promise<string> {
+  const token = crypto.randomBytes(32).toString("hex");
+  const { error } = await getExchangeDb()
+    .from("exchange_sessions")
+    .insert({
+      token_hash: hashSecret(token),
+      profile_id: profileId,
+      expires_at: new Date(Date.now() + SESSION_TTL_SEC * 1000).toISOString(),
+    });
+  if (error) throw new Error("Could not sign in right now. Please try again.");
+  return token;
+}
 
+/** Signs out this browser only. Other devices keep their own sessions. */
+export async function endSession(rawToken: string | undefined): Promise<void> {
+  if (!rawToken) return;
+  await getExchangeDb().from("exchange_sessions").delete().eq("token_hash", hashSecret(rawToken));
+}
+
+async function lookupEligibleUser(rawUsername: string): Promise<RobloxPublicUser> {
   const user = await lookupRobloxUserByUsername(rawUsername);
   if (!user) {
     throw new Error("Could not find that Roblox username. Check the spelling and try again.");
@@ -280,7 +308,6 @@ export async function signInWithRobloxPasscode(
   if (user.isBanned) {
     throw new Error("This Roblox account is currently restricted and cannot join.");
   }
-
   const createdMs = Date.parse(user.created);
   const ageDays = Number.isFinite(createdMs) ? (Date.now() - createdMs) / (1000 * 60 * 60 * 24) : 0;
   if (ageDays < MIN_ACCOUNT_AGE_DAYS) {
@@ -288,171 +315,163 @@ export async function signInWithRobloxPasscode(
       `Roblox accounts must be at least ${MIN_ACCOUNT_AGE_DAYS} days old to prevent alt-account farming.`,
     );
   }
+  return user;
+}
 
-  const sb = getExchangeDb();
-  const rawSessionToken = crypto.randomBytes(32).toString("hex");
-  const tokenHash = hashSecret(rawSessionToken);
-  const nowIso = new Date().toISOString();
-
-  const { data: existing } = await sb
+/** The one profile for this Roblox user that may only be opened with a game code. */
+async function findProtectedProfile(robloxUserId: number): Promise<ProfileRow | null> {
+  const { data, error } = await getExchangeDb()
     .from("exchange_profiles")
     .select("*")
-    .eq("roblox_user_id", user.id)
+    .eq("roblox_user_id", robloxUserId)
+    .or("owner_verified.eq.true,claim_locked.eq.true")
     .maybeSingle();
+  if (error) throw new Error("Could not check that account right now. Please try again.");
+  return (data as ProfileRow | null) ?? null;
+}
 
-  let savedRow: ProfileRow | null = null;
+async function createChallenge(
+  purpose: "signin" | "publish",
+  profileId: string,
+  robloxUserId: number,
+  universe: RobloxUniverse,
+  listing: ListingDraft | null,
+): Promise<{ challengeSecret: string; code: ExchangeCodeDTO }> {
+  const sb = getExchangeDb();
+  const now = Date.now();
+  await sb.from("exchange_challenges").delete().lt("expires_at", new Date(now).toISOString());
 
-  if (existing) {
-    const row = existing as ProfileRow;
-    if (row.passcode_hash) {
-      if (!verifyPasscode(passcode, row.passcode_hash)) {
-        throw new Error(
-          `Incorrect passcode for @${user.name}. If you own this Roblox account and forgot your passcode, use 'Verify Ownership / Reset' to reset it.`,
-        );
-      }
-      const { data: updated, error } = await sb
-        .from("exchange_profiles")
-        .update({
-          roblox_username: user.name,
-          display_name: user.displayName,
-          avatar_url: user.avatarUrl,
-          bio_verified: true,
-          pending_bio_code: null,
-          pending_bio_expires_at: null,
-          session_token_hash: tokenHash,
-          updated_at: nowIso,
-        })
-        .eq("id", row.id)
-        .select("*")
-        .single();
-      if (error || !updated) {
-        throw new Error("Could not sign in right now. Please try again.");
-      }
-      savedRow = updated as ProfileRow;
-    } else {
-      const { data: updated, error } = await sb
-        .from("exchange_profiles")
-        .update({
-          roblox_username: user.name,
-          display_name: user.displayName,
-          avatar_url: user.avatarUrl,
-          passcode_hash: hashPasscode(passcode),
-          bio_verified: true,
-          pending_bio_code: null,
-          pending_bio_expires_at: null,
-          session_token_hash: tokenHash,
-          updated_at: nowIso,
-        })
-        .eq("id", row.id)
-        .select("*")
-        .single();
-      if (error || !updated) {
-        throw new Error("Could not finish setting up your passcode. Please try again.");
-      }
-      savedRow = updated as ProfileRow;
-    }
-  } else {
-    let referredById: string | null = null;
-    const refClean = (rawReferralCode ?? "").trim().toUpperCase();
-    if (refClean) {
-      const { data: referrer } = await sb
-        .from("exchange_profiles")
-        .select("id")
-        .eq("referral_code", refClean)
-        .maybeSingle();
-      if (referrer?.id) referredById = referrer.id as string;
-    }
+  const secret = crypto.randomBytes(32).toString("hex");
+  const code = generateOwnershipCode();
+  const expiresAt = new Date(now + CHALLENGE_TTL_SEC * 1000).toISOString();
+  const { error } = await sb.from("exchange_challenges").insert({
+    secret_hash: hashSecret(secret),
+    purpose,
+    profile_id: profileId,
+    roblox_user_id: robloxUserId,
+    universe_id: universe.id,
+    place_id: universe.rootPlaceId,
+    creator_type: universe.creator.type,
+    creator_id: universe.creator.id,
+    code,
+    listing,
+    expires_at: expiresAt,
+  });
+  if (error) throw new Error("Could not create a code right now. Please try again.");
 
-    const { data: inserted, error } = await sb
-      .from("exchange_profiles")
-      .insert({
-        roblox_user_id: user.id,
-        roblox_username: user.name,
-        display_name: user.displayName,
-        avatar_url: user.avatarUrl,
-        account_created_at: user.created,
-        bio_verified: true,
-        owner_verified: false,
-        passcode_hash: hashPasscode(passcode),
-        session_token_hash: tokenHash,
-        referral_code: generateReferralCode(),
-        referred_by_profile_id: referredById,
-      })
-      .select("*")
-      .single();
-
-    if (error || !inserted) {
-      throw new Error(`Could not create profile: ${error?.message || "unknown error"}`);
-    }
-    savedRow = inserted as ProfileRow;
-  }
-
-  const dailyCount = await getDailyPlaytestCount(savedRow.id);
   return {
-    sessionToken: rawSessionToken,
-    profile: mapProfile(savedRow, dailyCount),
+    challengeSecret: secret,
+    code: { code, universeId: universe.id, gameName: universe.name, expiresAt },
   };
 }
 
-export async function startGameOwnershipVerification(rawUsername: string, rawReferralCode?: string) {
-  const user = await lookupRobloxUserByUsername(rawUsername);
-  if (!user) {
-    throw new Error("Could not find that Roblox username. Check the spelling and try again.");
-  }
-  if (user.isBanned) {
-    throw new Error("This Roblox account is currently restricted and cannot join.");
-  }
-
-  const createdMs = Date.parse(user.created);
-  const ageDays = Number.isFinite(createdMs) ? (Date.now() - createdMs) / (1000 * 60 * 60 * 24) : 0;
-  if (ageDays < MIN_ACCOUNT_AGE_DAYS) {
-    throw new Error(
-      `Roblox accounts must be at least ${MIN_ACCOUNT_AGE_DAYS} days old to prevent alt-account farming.`,
-    );
-  }
-
-  const games = await fetchRobloxUserPublicGames(user.id);
-  if (games.length === 0) {
-    throw new Error(
-      `No public Roblox experiences found on @${user.name}. Use Quick Sign In instead, or publish any place first.`,
-    );
-  }
-
+/**
+ * Confirms the code is live on the exact game it was issued for, then uses it up.
+ * The secret comes from an HttpOnly cookie, so reading the public code is not enough.
+ */
+async function redeemChallenge(
+  purpose: "signin" | "publish",
+  rawSecret: string | undefined,
+  profileId?: string,
+): Promise<{ challenge: ChallengeRow; universe: RobloxUniverse }> {
+  const missing = "This code is not active in this browser. Get a new code and try again.";
+  if (!rawSecret) throw new Error(missing);
   const sb = getExchangeDb();
-  const bioCode = generateBioCode();
-  const expiresAt = new Date(Date.now() + 20 * 60 * 1000).toISOString();
-
-  const { data: existing } = await sb
-    .from("exchange_profiles")
+  const { data } = await sb
+    .from("exchange_challenges")
     .select("*")
-    .eq("roblox_user_id", user.id)
+    .eq("secret_hash", hashSecret(rawSecret))
+    .eq("purpose", purpose)
+    .is("used_at", null)
     .maybeSingle();
+  const challenge = data as ChallengeRow | null;
+  if (!challenge || (profileId && challenge.profile_id !== profileId)) throw new Error(missing);
+  if (Date.parse(challenge.expires_at) <= Date.now()) {
+    throw new Error("That code has expired. Get a new code and try again.");
+  }
 
-  if (existing) {
-    await sb
-      .from("exchange_profiles")
-      .update({
-        roblox_username: user.name,
-        display_name: user.displayName,
-        avatar_url: user.avatarUrl,
-        pending_bio_code: bioCode,
-        pending_bio_expires_at: expiresAt,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", existing.id);
-  } else {
-    let referredById: string | null = null;
-    const refClean = (rawReferralCode ?? "").trim().toUpperCase();
-    if (refClean) {
-      const { data: referrer } = await sb
-        .from("exchange_profiles")
-        .select("id")
-        .eq("referral_code", refClean)
-        .maybeSingle();
-      if (referrer?.id) referredById = referrer.id as string;
+  const universe = await fetchRobloxUniverse(Number(challenge.universe_id));
+  if (!universe) throw new Error("Could not reach Roblox to check your game. Please try again.");
+  if (
+    universe.creator.type !== challenge.creator_type ||
+    universe.creator.id !== Number(challenge.creator_id)
+  ) {
+    throw new Error("This game's owner has changed. Get a new code and try again.");
+  }
+  if (!(await checkExperienceDescriptionContainsCode(universe.id, universe.rootPlaceId, challenge.code))) {
+    throw new Error(
+      `${challenge.code} is not showing in the description of "${universe.name}" yet. Just saved? Roblox can take a minute or two to update, so wait about 30 seconds and tap Verify again.`,
+    );
+  }
+
+  const { data: used } = await sb
+    .from("exchange_challenges")
+    .update({ used_at: new Date().toISOString() })
+    .eq("secret_hash", challenge.secret_hash)
+    .is("used_at", null)
+    .select("secret_hash");
+  if (!used || used.length !== 1) throw new Error(missing);
+  return { challenge, universe };
+}
+
+/**
+ * Unverified usernames get a new profile that only this browser can open.
+ * Verified (or seeded) accounts are never opened here: they get a code instead.
+ */
+export async function signInWithUsername(
+  rawUsername: string,
+  rawReferralCode?: string,
+  universeId?: number,
+) {
+  const user = await lookupEligibleUser(rawUsername);
+  const sb = getExchangeDb();
+  const protectedProfile = await findProtectedProfile(user.id);
+
+  if (protectedProfile) {
+    const [games, listedRes] = await Promise.all([
+      fetchRobloxUserPublicGames(user.id),
+      sb.from("exchange_games").select("universe_id").eq("owner_profile_id", protectedProfile.id),
+    ]);
+    if (games.length === 0) {
+      throw new Error(
+        `@${user.name} is protected, and we could not find a public game on that account to verify with. Try again shortly.`,
+      );
     }
+    const listed = new Set((listedRes.data ?? []).map((g) => Number(g.universe_id)));
+    const chosen = universeId
+      ? games.find((g) => g.id === universeId)
+      : (games.find((g) => listed.has(g.id)) ?? games[0]);
+    if (!chosen) throw new Error("Pick one of your own public games.");
+    const universe = await fetchRobloxUniverse(chosen.id);
+    if (!universe) throw new Error("Could not reach Roblox to check your game. Please try again.");
+    if (universe.creator.type !== "User" || universe.creator.id !== user.id) {
+      throw new Error("Only a game owned directly by your account can be used to sign in.");
+    }
+    const started = await createChallenge("signin", protectedProfile.id, user.id, universe, null);
+    return {
+      kind: "code" as const,
+      challengeSecret: started.challengeSecret,
+      code: started.code,
+      robloxUsername: user.name,
+      avatarUrl: user.avatarUrl,
+      games: games.map((g) => ({ universeId: g.id, name: g.name })),
+    };
+  }
 
-    const { error } = await sb.from("exchange_profiles").insert({
+  let referredById: string | null = null;
+  const refClean = (rawReferralCode ?? "").trim().toUpperCase();
+  if (refClean) {
+    const { data: referrer } = await sb
+      .from("exchange_profiles")
+      .select("id, roblox_user_id")
+      .eq("referral_code", refClean)
+      .maybeSingle();
+    if (referrer && Number(referrer.roblox_user_id) !== user.id) referredById = referrer.id as string;
+  }
+
+  const { data: inserted, error } = await sb
+    .from("exchange_profiles")
+    .insert({
       roblox_user_id: user.id,
       roblox_username: user.name,
       display_name: user.displayName,
@@ -460,114 +479,50 @@ export async function startGameOwnershipVerification(rawUsername: string, rawRef
       account_created_at: user.created,
       bio_verified: false,
       owner_verified: false,
-      pending_bio_code: bioCode,
-      pending_bio_expires_at: expiresAt,
       referral_code: generateReferralCode(),
       referred_by_profile_id: referredById,
-    });
-    if (error) {
-      throw new Error(`Could not start verification: ${error.message}`);
-    }
-  }
+    })
+    .select("*")
+    .single();
+  if (error || !inserted) throw new Error("Could not create your profile. Please try again.");
 
+  const profile = inserted as ProfileRow;
   return {
-    robloxUserId: user.id,
-    robloxUsername: user.name,
-    displayName: user.displayName,
-    avatarUrl: user.avatarUrl,
-    bioCode,
-    expiresAt,
-    sampleGames: games.slice(0, 3).map((g) => ({
-      id: g.id,
-      name: g.name,
-      rootPlaceId: g.rootPlaceId,
-    })),
+    kind: "session" as const,
+    sessionToken: await createSession(profile.id),
+    profile: mapProfile(profile, 0),
   };
 }
 
-export async function completeGameOwnershipVerification(
-  robloxUserId: number,
-  rawNewPasscode?: string,
-) {
-  if (!Number.isSafeInteger(robloxUserId) || robloxUserId <= 0) {
-    throw new Error("Invalid Roblox user ID.");
-  }
-
-  const newPasscode = (rawNewPasscode ?? "").trim();
-  if (newPasscode.length > 0 && newPasscode.length < 6) {
-    throw new Error("New passcode must be at least 6 characters (or leave blank to keep current).");
+export async function completeSignIn(rawSecret: string | undefined) {
+  const { challenge, universe } = await redeemChallenge("signin", rawSecret);
+  if (universe.creator.type !== "User" || universe.creator.id !== Number(challenge.roblox_user_id)) {
+    throw new Error("Only a game owned directly by your account can be used to sign in.");
   }
 
   const sb = getExchangeDb();
-  const { data: profile } = await sb
+  const nowIso = new Date().toISOString();
+  const { data, error } = await sb
     .from("exchange_profiles")
-    .select("*")
-    .eq("roblox_user_id", robloxUserId)
-    .maybeSingle();
-
-  const row = profile as ProfileRow | null;
-  if (!row || !row.pending_bio_code) {
-    throw new Error("No verification code is pending for this account. Please start again.");
-  }
-  if (row.pending_bio_expires_at && Date.parse(row.pending_bio_expires_at) < Date.now()) {
-    throw new Error("Verification code expired. Request a fresh code and try again.");
-  }
-
-  const games = await fetchRobloxUserPublicGames(robloxUserId);
-  if (games.length === 0) {
-    throw new Error(
-      `No public Roblox experiences found on @${row.roblox_username}. Publish a place or use Quick Sign In.`,
-    );
-  }
-
-  const codeUpper = row.pending_bio_code.toUpperCase();
-  const matchedGame = games.find((g) => g.description.toUpperCase().includes(codeUpper));
-  if (!matchedGame) {
-    const checkedNames = games
-      .slice(0, 3)
-      .map((g) => `"${g.name}"`)
-      .join(", ");
-    throw new Error(
-      `Checked public game descriptions (${checkedNames}) for "${row.pending_bio_code}". Paste the code at the bottom of one of your game descriptions, save it on Roblox, then click Verify again.`,
-    );
-  }
-
-  const rawSessionToken = crypto.randomBytes(32).toString("hex");
-  const tokenHash = hashSecret(rawSessionToken);
-
-  const updateFields: Record<string, unknown> = {
-    bio_verified: true,
-    owner_verified: true,
-    pending_bio_code: null,
-    pending_bio_expires_at: null,
-    session_token_hash: tokenHash,
-    updated_at: new Date().toISOString(),
-  };
-  if (newPasscode.length >= 6) {
-    updateFields.passcode_hash = hashPasscode(newPasscode);
-  }
-
-  const { data: updated, error } = await sb
-    .from("exchange_profiles")
-    .update(updateFields)
-    .eq("id", row.id)
+    .update({ bio_verified: true, owner_verified: true, claim_locked: false, updated_at: nowIso })
+    .eq("id", challenge.profile_id)
+    .eq("roblox_user_id", universe.creator.id)
     .select("*")
     .single();
+  if (error || !data) throw new Error("Could not finish signing in. Please try again.");
 
-  if (error || !updated) {
-    throw new Error("Failed to complete verification.");
-  }
+  await sb
+    .from("exchange_games")
+    .update({ ownership_verified: true, updated_at: nowIso })
+    .eq("owner_profile_id", challenge.profile_id)
+    .eq("universe_id", universe.id);
 
-  const dailyCount = await getDailyPlaytestCount(row.id);
+  const profile = data as ProfileRow;
   return {
-    sessionToken: rawSessionToken,
-    profile: mapProfile(updated as ProfileRow, dailyCount),
-    matchedGameName: matchedGame.name,
+    sessionToken: await createSession(profile.id),
+    profile: mapProfile(profile, await getDailyPlaytestCount(profile.id)),
   };
 }
-
-export { startGameOwnershipVerification as startBioVerification };
-export { completeGameOwnershipVerification as completeBioVerification };
 
 export async function getExchangeOverview(
   profileRow: ProfileRow | null,
@@ -592,7 +547,7 @@ export async function getExchangeOverview(
     sb
       .from("exchange_profiles")
       .select("id", { count: "exact", head: true })
-      .eq("bio_verified", true),
+      .eq("owner_verified", true),
   ]);
 
   const allGames = ((gamesRes.data ?? []) as GameRow[]);
@@ -750,6 +705,15 @@ export async function startPlaytestSession(profileRow: ProfileRow, gameId: strin
 
   // Enforce one-way matching (no direct A <-> B swap)
   if (game.owner_profile_id) {
+    const { data: owner } = await sb
+      .from("exchange_profiles")
+      .select("roblox_user_id")
+      .eq("id", game.owner_profile_id)
+      .maybeSingle();
+    if (owner && Number(owner.roblox_user_id) === Number(profileRow.roblox_user_id)) {
+      throw new Error("You cannot playtest your own game.");
+    }
+
     const { data: myGameIds } = await sb
       .from("exchange_games")
       .select("id")
@@ -983,64 +947,86 @@ export async function submitPlaytestReport(
   };
 }
 
-export async function addOrTopUpExchangeGame(
+/** Only succeeds if the balance has not changed since it was read, so points cannot be spent twice. */
+async function changePoints(profileId: string, from: number, to: number): Promise<boolean> {
+  const { data } = await getExchangeDb()
+    .from("exchange_profiles")
+    .update({ qa_points: to, updated_at: new Date().toISOString() })
+    .eq("id", profileId)
+    .eq("qa_points", from)
+    .select("id");
+  return data?.length === 1;
+}
+
+async function refundPoints(profileId: string, amount: number): Promise<void> {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data } = await getExchangeDb()
+      .from("exchange_profiles")
+      .select("qa_points")
+      .eq("id", profileId)
+      .maybeSingle();
+    if (!data) return;
+    const current = Number(data.qa_points);
+    if (await changePoints(profileId, current, current + amount)) return;
+  }
+}
+
+function requirePoints(profileRow: ProfileRow, cost: number): void {
+  if (Number(profileRow.qa_points) < cost) {
+    throw new Error(
+      `You need ${cost} QA Points (you currently have ${profileRow.qa_points}). Complete a playtest first!`,
+    );
+  }
+}
+
+export async function topUpExchangeGame(profileRow: ProfileRow, gameId: string, rawSlots?: number) {
+  const sb = getExchangeDb();
+  const slots = Math.max(1, Math.min(20, Math.floor(Number(rawSlots) || 1)));
+  const cost = slots * POINTS_PER_TESTER_SLOT;
+  const points = Number(profileRow.qa_points);
+  requirePoints(profileRow, cost);
+
+  const { data: gameData } = await sb
+    .from("exchange_games")
+    .select("*")
+    .eq("id", gameId)
+    .eq("owner_profile_id", profileRow.id)
+    .maybeSingle();
+  const game = gameData as GameRow | null;
+  if (!game) throw new Error("Game not found in your account.");
+
+  if (!(await changePoints(profileRow.id, points, points - cost))) {
+    throw new Error("Your points balance just changed. Please try again.");
+  }
+  const { error } = await sb
+    .from("exchange_games")
+    .update({
+      credits_remaining: Number(game.credits_remaining) + slots,
+      active: true,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", game.id);
+  if (error) {
+    await refundPoints(profileRow.id, cost);
+    throw new Error("Could not add that tester slot. Your points were not spent.");
+  }
+  return { creditsAdded: slots, remainingPoints: points - cost };
+}
+
+/** Step 1 of listing: check everything that can be checked, then issue a code. Spends nothing. */
+export async function startGameListing(
   profileRow: ProfileRow,
   payload: {
-    action: "create" | "topup";
-    gameId?: string;
     robloxInput?: string;
     genre?: string;
     pitch?: string;
     focusPrompt?: string;
     ownerCheckQuestion?: string;
-    slots?: number;
   },
 ) {
   const sb = getExchangeDb();
-  const slots = Math.max(1, Math.min(20, Math.floor(Number(payload.slots) || 1)));
-  const cost = slots * POINTS_PER_TESTER_SLOT;
+  requirePoints(profileRow, POINTS_PER_TESTER_SLOT);
 
-  if (Number(profileRow.qa_points) < cost) {
-    throw new Error(
-      `You need ${cost} QA Points for ${slots} tester slot(s) (you currently have ${profileRow.qa_points}). Complete a playtest first!`,
-    );
-  }
-
-  const nowIso = new Date().toISOString();
-
-  if (payload.action === "topup") {
-    const { data: gameData } = await sb
-      .from("exchange_games")
-      .select("*")
-      .eq("id", payload.gameId ?? "")
-      .eq("owner_profile_id", profileRow.id)
-      .maybeSingle();
-
-    const game = gameData as GameRow | null;
-    if (!game) throw new Error("Game not found in your account.");
-
-    await Promise.all([
-      sb
-        .from("exchange_games")
-        .update({
-          credits_remaining: Number(game.credits_remaining) + slots,
-          active: true,
-          updated_at: nowIso,
-        })
-        .eq("id", game.id),
-      sb
-        .from("exchange_profiles")
-        .update({
-          qa_points: Number(profileRow.qa_points) - cost,
-          updated_at: nowIso,
-        })
-        .eq("id", profileRow.id),
-    ]);
-
-    return { creditsAdded: slots, remainingPoints: Number(profileRow.qa_points) - cost };
-  }
-
-  // Create new game listing
   const robloxInput = (payload.robloxInput ?? "").trim();
   const pitch = (payload.pitch ?? "").trim();
   const focusPrompt = (payload.focusPrompt ?? "").trim();
@@ -1056,59 +1042,128 @@ export async function addOrTopUpExchangeGame(
     throw new Error("Tell testers what to focus on (at least 10 characters).");
   }
 
-  const lookup = await searchRobloxGames(robloxInput);
-  const match = lookup.matched;
+  const match = (await searchRobloxGames(robloxInput)).matched;
   if (!match) {
     throw new Error("Could not match that Roblox game. Paste the full roblox.com/games/... URL or Place ID.");
   }
+  const universe = await fetchRobloxUniverse(match.universeId);
+  if (!universe) throw new Error("Could not reach Roblox to check your game. Please try again.");
+  await assertCanList(profileRow, universe);
 
   const { data: dup } = await sb
     .from("exchange_games")
     .select("id")
-    .eq("place_id", match.rootPlaceId)
+    .eq("place_id", universe.rootPlaceId)
+    .eq("ownership_verified", true)
     .maybeSingle();
-  if (dup) {
-    throw new Error("This Roblox game is already listed in the Exchange.");
+  if (dup) throw new Error("This Roblox game is already listed in the Exchange.");
+
+  return createChallenge("publish", profileRow.id, Number(profileRow.roblox_user_id), universe, {
+    genre,
+    pitch: pitch.slice(0, 180),
+    focusPrompt: focusPrompt.slice(0, 240),
+    ownerCheckQuestion: ownerCheckQuestion ? ownerCheckQuestion.slice(0, 160) : null,
+    iconUrl: match.iconUrl,
+  });
+}
+
+/**
+ * A code only proves someone can edit the game. For user-owned games the game's
+ * creator must also be the signed-in Roblox user. Group games never verify a person.
+ */
+async function assertCanList(profileRow: ProfileRow, universe: RobloxUniverse): Promise<void> {
+  if (universe.creator.type !== "User") return;
+  if (universe.creator.id !== Number(profileRow.roblox_user_id)) {
+    throw new Error(
+      `"${universe.name}" belongs to @${universe.creator.name}, but you are signed in as @${profileRow.roblox_username}. Sign in with the account that owns the game.`,
+    );
+  }
+  const existing = await findProtectedProfile(universe.creator.id);
+  if (existing && existing.id !== profileRow.id) {
+    throw new Error(
+      `@${universe.creator.name} already has a verified account here. Sign out, then sign in with that username and a game code.`,
+    );
+  }
+}
+
+/** Step 2 of listing: the code is live, so verify ownership, spend the points and publish. */
+export async function completeGameListing(profileRow: ProfileRow, rawSecret: string | undefined) {
+  const sb = getExchangeDb();
+  const cost = POINTS_PER_TESTER_SLOT;
+  const points = Number(profileRow.qa_points);
+  requirePoints(profileRow, cost);
+
+  const { challenge, universe } = await redeemChallenge("publish", rawSecret, profileRow.id);
+  await assertCanList(profileRow, universe);
+  const listing = challenge.listing;
+  if (!listing) throw new Error("Your listing details were lost. Please start again.");
+
+  if (!(await changePoints(profileRow.id, points, points - cost))) {
+    throw new Error("Your points balance just changed. Get a new code and try again.");
   }
 
-  const { data: created, error } = await sb
-    .from("exchange_games")
-    .insert({
+  try {
+    const nowIso = new Date().toISOString();
+    if (universe.creator.type === "User" && !profileRow.owner_verified) {
+      const { error } = await sb
+        .from("exchange_profiles")
+        .update({ bio_verified: true, owner_verified: true, claim_locked: false, updated_at: nowIso })
+        .eq("id", profileRow.id);
+      if (error) throw new Error("Could not verify your account.");
+    }
+
+    const fields = {
       owner_profile_id: profileRow.id,
-      place_id: match.rootPlaceId,
-      universe_id: match.universeId,
-      title: match.name,
-      creator_name: match.creatorName || profileRow.roblox_username,
-      icon_url: match.iconUrl,
-      genre,
-      pitch: pitch.slice(0, 180),
-      focus_prompt: focusPrompt.slice(0, 240),
-      owner_check_question: ownerCheckQuestion ? ownerCheckQuestion.slice(0, 160) : null,
-      is_founder_seed: false,
-      credits_remaining: slots,
-      verified_playtests: 0,
-      stream_ready: false,
+      universe_id: universe.id,
+      title: universe.name,
+      creator_name: universe.creator.name,
+      icon_url: listing.iconUrl,
+      genre: listing.genre,
+      pitch: listing.pitch,
+      focus_prompt: listing.focusPrompt,
+      owner_check_question: listing.ownerCheckQuestion,
+      ownership_verified: true,
       active: true,
-    })
-    .select("*")
-    .single();
+    };
 
-  if (error || !created) {
-    throw new Error(error?.message || "Could not list your game.");
+    // A listing made before codes existed was never proven, so the real owner takes it over.
+    const { data: old } = await sb
+      .from("exchange_games")
+      .select("*")
+      .eq("place_id", universe.rootPlaceId)
+      .maybeSingle();
+    const oldGame = old as GameRow | null;
+    const { data: saved, error } = oldGame
+      ? await sb
+          .from("exchange_games")
+          .update({
+            ...fields,
+            credits_remaining: Number(oldGame.credits_remaining) + 1,
+            updated_at: nowIso,
+          })
+          .eq("id", oldGame.id)
+          .eq("ownership_verified", false)
+          .select("*")
+          .single()
+      : await sb
+          .from("exchange_games")
+          .insert({
+            ...fields,
+            place_id: universe.rootPlaceId,
+            is_founder_seed: false,
+            credits_remaining: 1,
+            verified_playtests: 0,
+            stream_ready: false,
+          })
+          .select("*")
+          .single();
+    if (error || !saved) throw new Error("Could not list your game.");
+    return { game: mapGame(saved as GameRow), remainingPoints: points - cost };
+  } catch (err) {
+    await refundPoints(profileRow.id, cost);
+    const reason = err instanceof Error ? err.message : "Could not list your game.";
+    throw new Error(`${reason} Your points were not spent. Get a new code and try again.`);
   }
-
-  await sb
-    .from("exchange_profiles")
-    .update({
-      qa_points: Number(profileRow.qa_points) - cost,
-      updated_at: nowIso,
-    })
-    .eq("id", profileRow.id);
-
-  return {
-    game: mapGame(created as GameRow),
-    remainingPoints: Number(profileRow.qa_points) - cost,
-  };
 }
 
 export async function reviewSubmittedPlaytest(

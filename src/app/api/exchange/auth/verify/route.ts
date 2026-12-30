@@ -1,32 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  completeGameOwnershipVerification,
-  EXCHANGE_COOKIE_NAME,
-} from "@/lib/exchange/service";
+import { clearChallengeCookie, setSessionCookie } from "@/lib/exchange/cookies";
+import { CHALLENGE_COOKIE_NAME, completeSignIn } from "@/lib/exchange/service";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json().catch(() => ({}))) as {
-      robloxUserId?: number;
-      newPasscode?: string;
-    };
-    const result = await completeGameOwnershipVerification(
-      Number(body.robloxUserId),
-      body.newPasscode,
-    );
-    const res = NextResponse.json({
-      profile: result.profile,
-      matchedGameName: result.matchedGameName,
-    });
-    res.cookies.set({
-      name: EXCHANGE_COOKIE_NAME,
-      value: result.sessionToken,
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 60, // 60 days
-    });
+    const result = await completeSignIn(req.cookies.get(CHALLENGE_COOKIE_NAME)?.value);
+    const res = NextResponse.json({ profile: result.profile });
+    setSessionCookie(res, result.sessionToken);
+    clearChallengeCookie(res);
     return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Verification failed.";

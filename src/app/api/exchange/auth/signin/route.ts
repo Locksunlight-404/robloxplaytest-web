@@ -1,28 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { EXCHANGE_COOKIE_NAME, signInWithRobloxPasscode } from "@/lib/exchange/service";
+import { setChallengeCookie, setSessionCookie } from "@/lib/exchange/cookies";
+import { signInWithUsername } from "@/lib/exchange/service";
 
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json().catch(() => ({}))) as {
       username?: string;
-      passcode?: string;
       referralCode?: string;
+      universeId?: number;
     };
-    const result = await signInWithRobloxPasscode(
-      body.username ?? "",
-      body.passcode ?? "",
-      body.referralCode,
+    const result = await signInWithUsername(
+      String(body.username ?? ""),
+      String(body.referralCode ?? ""),
+      Number(body.universeId) || undefined,
     );
-    const res = NextResponse.json({ profile: result.profile });
-    res.cookies.set({
-      name: EXCHANGE_COOKIE_NAME,
-      value: result.sessionToken,
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 60, // 60 days
+    if (result.kind === "session") {
+      const res = NextResponse.json({ profile: result.profile });
+      setSessionCookie(res, result.sessionToken);
+      return res;
+    }
+    const res = NextResponse.json({
+      needsCode: true,
+      code: result.code,
+      robloxUsername: result.robloxUsername,
+      avatarUrl: result.avatarUrl,
+      games: result.games,
     });
+    setChallengeCookie(res, result.challengeSecret);
     return res;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Could not sign in.";

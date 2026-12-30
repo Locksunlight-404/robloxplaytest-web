@@ -76,12 +76,20 @@ export interface ExchangeGameDTO {
   focusPrompt: string;
   ownerCheckQuestion: string | null;
   isFounderSeed: boolean;
+  ownershipVerified: boolean;
   creditsRemaining: number;
   verifiedPlaytests: number;
   streamReady: boolean;
   active: boolean;
   robloxUrl: string;
   createdAt: string;
+}
+
+export interface ExchangeCodeDTO {
+  code: string;
+  universeId: number;
+  gameName: string;
+  expiresAt: string;
 }
 
 export interface ExchangePlaytestDTO {

@@ -14,6 +14,7 @@ import {
   POINTS_PER_TESTER_SLOT,
   STARTER_BONUS_POINTS,
   STREAM_READY_THRESHOLD,
+  type ExchangeCodeDTO,
   type ExchangeOverviewDTO,
 } from "@/lib/exchange/types";
 import "@/app/exchange/exchange.css";
@@ -59,6 +60,47 @@ async function compressImageToWebP(file: Blob): Promise<string> {
   }
 }
 
+function CodeSteps({ code }: { code: ExchangeCodeDTO }) {
+  const [copied, setCopied] = useState<boolean>(false);
+  return (
+    <>
+      <div className="ex-code-banner">
+        <strong data-testid="ownership-code">{code.code}</strong>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => {
+            void navigator.clipboard?.writeText(code.code);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+          }}
+        >
+          {copied ? "Copied ✓" : "Copy Code"}
+        </button>
+      </div>
+      <ol className="ex-code-steps">
+        <li>
+          Open <strong>{code.gameName}</strong> in Creator Hub and paste the code at the bottom of its
+          description.
+        </li>
+        <li>Save it on Roblox, then come back and tap Verify.</li>
+        <li>Delete the code from your description once you are verified.</li>
+      </ol>
+      <a
+        href={`https://create.roblox.com/dashboard/creations/experiences/${code.universeId}/overview`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn btn-secondary btn-sm"
+      >
+        Open {code.gameName} in Creator Hub ↗
+      </a>
+      <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+        Works for 20 minutes, in this browser only. Never paste a code that someone else sent you.
+      </p>
+    </>
+  );
+}
+
 export function ExchangeApp() {
   const [tab, setTab] = useState<WorkspaceTab>("pool");
   const [genre, setGenre] = useState<string>("All");
@@ -70,22 +112,16 @@ export function ExchangeApp() {
   const [successMsg, setSuccessMsg] = useState<string>("");
   const [busy, setBusy] = useState<boolean>(false);
 
-  // Auth modal (Quick Sign In + Optional Game Description Ownership Verify / Reset)
+  // Sign-in modal: username only, plus a game code for accounts that are already verified
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
-  const [authMode, setAuthMode] = useState<"signin" | "verify">("signin");
-  const [authStep, setAuthStep] = useState<"username" | "code">("username");
   const [usernameInput, setUsernameInput] = useState<string>("");
-  const [passcodeInput, setPasscodeInput] = useState<string>("");
-  const [resetPasscodeInput, setResetPasscodeInput] = useState<string>("");
   const [modalError, setModalError] = useState<string>("");
-  const [pendingVerify, setPendingVerify] = useState<{
-    robloxUserId: number;
+  const [signInCode, setSignInCode] = useState<{
+    code: ExchangeCodeDTO;
     robloxUsername: string;
     avatarUrl: string | null;
-    bioCode: string;
-    sampleGames: Array<{ id: number; name: string; rootPlaceId: number | null }>;
+    games: Array<{ universeId: number; name: string }>;
   } | null>(null);
-  const [codeCopied, setCodeCopied] = useState<boolean>(false);
 
   // Active playtest submission form
   const [screenshotDataUrl, setScreenshotDataUrl] = useState<string>("");
@@ -101,6 +137,8 @@ export function ExchangeApp() {
   const [gamePitchInput, setGamePitchInput] = useState<string>("");
   const [gameFocusInput, setGameFocusInput] = useState<string>("");
   const [gameCheckQInput, setGameCheckQInput] = useState<string>("");
+  const [listingCode, setListingCode] = useState<ExchangeCodeDTO | null>(null);
+  const [listingError, setListingError] = useState<string>("");
   const [refCopied, setRefCopied] = useState<boolean>(false);
   const [streamCmdCopiedId, setStreamCmdCopiedId] = useState<string>("");
 
@@ -154,44 +192,52 @@ export function ExchangeApp() {
     return () => window.clearInterval(tick);
   }, []);
 
-  function openAuthModal(mode: "signin" | "verify" = "signin") {
+  function openAuthModal() {
     setModalError("");
     setErrorMsg("");
-    setAuthMode(mode);
-    setAuthStep("username");
+    setSignInCode(null);
     setAuthModalOpen(true);
   }
 
   function closeAuthModal() {
     setModalError("");
+    setSignInCode(null);
     setAuthModalOpen(false);
   }
 
-  async function handleQuickSignIn() {
+  async function handleSignIn(universeId?: number) {
     setModalError("");
     setErrorMsg("");
     setBusy(true);
     try {
-      const refFromUrl =
-        typeof window !== "undefined"
-          ? (new URLSearchParams(window.location.search).get("ref") ?? "").trim().toUpperCase()
-          : "";
+      const referralCode = (new URLSearchParams(window.location.search).get("ref") ?? "")
+        .trim()
+        .toUpperCase();
       const res = await fetch("/api/exchange/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: usernameInput,
-          passcode: passcodeInput,
-          referralCode: refFromUrl,
-        }),
+        body: JSON.stringify({ username: usernameInput, referralCode, universeId }),
       });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || "Could not sign in.");
+      const data = (await res.json()) as {
+        needsCode?: boolean;
+        code?: ExchangeCodeDTO;
+        robloxUsername?: string;
+        avatarUrl?: string | null;
+        games?: Array<{ universeId: number; name: string }>;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "Could not sign in.");
+      if (data.needsCode && data.code) {
+        setSignInCode({
+          code: data.code,
+          robloxUsername: data.robloxUsername || usernameInput,
+          avatarUrl: data.avatarUrl ?? null,
+          games: data.games ?? [],
+        });
+        return;
       }
-      setPasscodeInput("");
       closeAuthModal();
-      setSuccessMsg("Signed in! Pick a game below to start your first 8-minute QA playtest.");
+      setSuccessMsg("You're in! Pick a game below to start your first 8-minute QA playtest.");
       await loadOverview(genre);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : "Could not sign in.");
@@ -200,69 +246,15 @@ export function ExchangeApp() {
     }
   }
 
-  async function handleStartVerify() {
+  async function handleVerifySignIn() {
     setModalError("");
-    setErrorMsg("");
     setBusy(true);
     try {
-      const refFromUrl =
-        typeof window !== "undefined"
-          ? (new URLSearchParams(window.location.search).get("ref") ?? "").trim().toUpperCase()
-          : "";
-      const res = await fetch("/api/exchange/auth/start", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: usernameInput, referralCode: refFromUrl }),
-      });
-      const data = (await res.json()) as {
-        robloxUserId?: number;
-        robloxUsername?: string;
-        avatarUrl?: string | null;
-        bioCode?: string;
-        sampleGames?: Array<{ id: number; name: string; rootPlaceId: number | null }>;
-        error?: string;
-      };
-      if (!res.ok || !data.robloxUserId || !data.bioCode) {
-        throw new Error(data.error || "Could not find Roblox user.");
-      }
-      setPendingVerify({
-        robloxUserId: data.robloxUserId,
-        robloxUsername: data.robloxUsername || usernameInput,
-        avatarUrl: data.avatarUrl ?? null,
-        bioCode: data.bioCode,
-        sampleGames: Array.isArray(data.sampleGames) ? data.sampleGames : [],
-      });
-      setResetPasscodeInput("");
-      setAuthStep("code");
-    } catch (err) {
-      setModalError(err instanceof Error ? err.message : "Verification start failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleCompleteVerify() {
-    if (!pendingVerify) return;
-    setModalError("");
-    setErrorMsg("");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/exchange/auth/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          robloxUserId: pendingVerify.robloxUserId,
-          newPasscode: resetPasscodeInput,
-        }),
-      });
-      const data = (await res.json()) as { error?: string; matchedGameName?: string };
-      if (!res.ok) throw new Error(data.error || "Game description verification failed.");
+      const res = await fetch("/api/exchange/auth/verify", { method: "POST" });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) throw new Error(data.error || "Verification failed.");
       closeAuthModal();
-      setAuthStep("username");
-      setPendingVerify(null);
-      setResetPasscodeInput("");
-      const via = data.matchedGameName ? ` via "${data.matchedGameName}"` : "";
-      setSuccessMsg(`Roblox ownership verified${via}! You can remove the code from your game description now.`);
+      setSuccessMsg("Signed in! You can delete the code from your game description now.");
       await loadOverview(genre);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : "Verification failed.");
@@ -272,14 +264,25 @@ export function ExchangeApp() {
   }
 
   async function handleLogout() {
+    if (
+      overview?.profile &&
+      !overview.profile.ownerVerified &&
+      !window.confirm(
+        "This profile is only saved in this browser. If you sign out you will lose its points and history. Sign out anyway?",
+      )
+    ) {
+      return;
+    }
     await fetch("/api/exchange/auth/logout", { method: "POST" });
     setSuccessMsg("");
+    setListingCode(null);
+    setListingError("");
     await loadOverview(genre);
   }
 
   async function handleStartPlaytest(gameId: string) {
     if (!overview?.profile) {
-      openAuthModal("signin");
+      openAuthModal();
       return;
     }
     setErrorMsg("");
@@ -404,8 +407,8 @@ export function ExchangeApp() {
     }
   }
 
-  async function handleCreateGame() {
-    setErrorMsg("");
+  async function handleStartListing() {
+    setListingError("");
     setSuccessMsg("");
     setBusy(true);
     try {
@@ -419,19 +422,34 @@ export function ExchangeApp() {
           pitch: gamePitchInput,
           focusPrompt: gameFocusInput,
           ownerCheckQuestion: gameCheckQInput,
-          slots: 1,
         }),
       });
+      const data = (await res.json()) as { code?: ExchangeCodeDTO; error?: string };
+      if (!res.ok || !data.code) throw new Error(data.error || "Could not get a code.");
+      setListingCode(data.code);
+    } catch (err) {
+      setListingError(err instanceof Error ? err.message : "Could not get a code.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleVerifyListing() {
+    setListingError("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/exchange/games/verify", { method: "POST" });
       const data = (await res.json()) as { error?: string };
-      if (!res.ok) throw new Error(data.error || "Could not list your game.");
+      if (!res.ok) throw new Error(data.error || "Could not verify your game.");
+      setListingCode(null);
       setGameUrlInput("");
       setGamePitchInput("");
       setGameFocusInput("");
       setGameCheckQInput("");
-      setSuccessMsg("Your game is now live in the Peer QA Playtest Pool!");
+      setSuccessMsg("Verified and live in the pool! You can delete the code from your game description now.");
       await loadOverview(genre);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not list your game.");
+      setListingError(err instanceof Error ? err.message : "Could not verify your game.");
     } finally {
       setBusy(false);
     }
@@ -528,8 +546,8 @@ export function ExchangeApp() {
                   ) : null}
                   <strong>@{profile.robloxUsername}</strong>
                   {profile.ownerVerified ? (
-                    <span className="ex-owner-pill" title="Verified Roblox owner">
-                      Verified Owner ✓
+                    <span className="ex-owner-pill" title="Verified Roblox creator">
+                      Verified Creator ✓
                     </span>
                   ) : null}
                   <span className="ex-pts-pill">{profile.qaPoints} pts</span>
@@ -542,7 +560,7 @@ export function ExchangeApp() {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                onClick={() => openAuthModal("signin")}
+                onClick={() => openAuthModal()}
                 data-testid="exchange-verify-btn"
               >
                 <span className="ex-cta-desktop">Sign In / Join</span>
@@ -874,6 +892,9 @@ export function ExchangeApp() {
                             <span className="ex-badge ex-badge-founder">Founder&apos;s Seed Game</span>
                           ) : null}
                           <span className="ex-badge ex-badge-genre">{game.genre}</span>
+                          {game.ownershipVerified ? (
+                            <span className="ex-badge ex-badge-stream">Verified Game ✓</span>
+                          ) : null}
                           {game.streamReady ? (
                             <span className="ex-badge ex-badge-stream">Stream-Ready ✓</span>
                           ) : null}
@@ -923,12 +944,12 @@ export function ExchangeApp() {
               <div className="ex-empty">
                 <h2 style={{ margin: "0 0 8px", color: "var(--text)" }}>Sign in with your Roblox username</h2>
                 <p style={{ margin: "0 0 16px", fontSize: 14 }}>
-                  Quick 5-second sign-in with your Roblox username and a creator passcode (not your Roblox password). Accounts must be 30+ days old.
+                  Just your Roblox username. No password or passcode. Accounts must be 30+ days old.
                 </p>
                 <button
                   type="button"
                   className="btn btn-primary btn-lg"
-                  onClick={() => openAuthModal("signin")}
+                  onClick={() => openAuthModal()}
                 >
                   Sign In / Join
                 </button>
@@ -1009,79 +1030,119 @@ export function ExchangeApp() {
                         : `Complete 1 verified 8-minute playtest in the Pool (${POINTS_PER_PLAYTEST + STARTER_BONUS_POINTS} pts with starter bonus) to unlock your listing immediately.`}
                     </p>
 
-                    <div className="ex-field">
-                      <label htmlFor="new-game-url">Roblox Game URL or Place ID</label>
-                      <input
-                        id="new-game-url"
-                        type="text"
-                        className="ex-input"
-                        placeholder="https://www.roblox.com/games/123456789/Your-Game"
-                        value={gameUrlInput}
-                        onChange={(e) => setGameUrlInput(e.target.value)}
-                      />
-                    </div>
+                    {listingError ? (
+                      <div className="ex-alert ex-alert-error ex-modal-error" role="alert">
+                        <span>{listingError}</span>
+                      </div>
+                    ) : null}
 
-                    <div className="ex-field">
-                      <label htmlFor="new-game-genre">Genre</label>
-                      <select
-                        id="new-game-genre"
-                        className="ex-select"
-                        value={gameGenreInput}
-                        onChange={(e) => setGameGenreInput(e.target.value)}
-                      >
-                        {EXCHANGE_GENRES.filter((g) => g !== "All").map((g) => (
-                          <option key={g} value={g}>
-                            {g}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    {listingCode ? (
+                      <>
+                        <CodeSteps code={listingCode} />
+                        <div style={{ display: "flex", gap: 10 }}>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => {
+                              setListingCode(null);
+                              setListingError("");
+                            }}
+                          >
+                            ← Back
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-lg"
+                            style={{ flex: 1 }}
+                            disabled={busy}
+                            onClick={handleVerifyListing}
+                            data-testid="listing-verify"
+                          >
+                            {busy ? "Checking Roblox..." : "Verify & Publish Game ✓"}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="ex-field">
+                          <label htmlFor="new-game-url">Roblox Game URL or Place ID</label>
+                          <input
+                            id="new-game-url"
+                            type="text"
+                            className="ex-input"
+                            placeholder="https://www.roblox.com/games/123456789/Your-Game"
+                            value={gameUrlInput}
+                            onChange={(e) => setGameUrlInput(e.target.value)}
+                          />
+                        </div>
 
-                    <div className="ex-field">
-                      <label htmlFor="new-game-pitch">1-line Pitch</label>
-                      <input
-                        id="new-game-pitch"
-                        type="text"
-                        className="ex-input"
-                        placeholder="Short hook explaining what makes your game fun..."
-                        value={gamePitchInput}
-                        onChange={(e) => setGamePitchInput(e.target.value)}
-                      />
-                    </div>
+                        <div className="ex-field">
+                          <label htmlFor="new-game-genre">Genre</label>
+                          <select
+                            id="new-game-genre"
+                            className="ex-select"
+                            value={gameGenreInput}
+                            onChange={(e) => setGameGenreInput(e.target.value)}
+                          >
+                            {EXCHANGE_GENRES.filter((g) => g !== "All").map((g) => (
+                              <option key={g} value={g}>
+                                {g}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
 
-                    <div className="ex-field">
-                      <label htmlFor="new-game-focus">What should testers focus on?</label>
-                      <textarea
-                        id="new-game-focus"
-                        className="ex-textarea"
-                        placeholder="e.g., Does the tutorial make sense? Is the first boss too hard?"
-                        value={gameFocusInput}
-                        onChange={(e) => setGameFocusInput(e.target.value)}
-                      />
-                    </div>
+                        <div className="ex-field">
+                          <label htmlFor="new-game-pitch">1-line Pitch</label>
+                          <input
+                            id="new-game-pitch"
+                            type="text"
+                            className="ex-input"
+                            placeholder="Short hook explaining what makes your game fun..."
+                            value={gamePitchInput}
+                            onChange={(e) => setGamePitchInput(e.target.value)}
+                          />
+                        </div>
 
-                    <div className="ex-field">
-                      <label htmlFor="new-game-checkq">
-                        Optional: Quick in-game check question (proves they played)
-                      </label>
-                      <input
-                        id="new-game-checkq"
-                        type="text"
-                        className="ex-input"
-                        placeholder="e.g., What color is the shopkeeper's hat?"
-                        value={gameCheckQInput}
-                        onChange={(e) => setGameCheckQInput(e.target.value)}
-                      />
-                    </div>
+                        <div className="ex-field">
+                          <label htmlFor="new-game-focus">What should testers focus on?</label>
+                          <textarea
+                            id="new-game-focus"
+                            className="ex-textarea"
+                            placeholder="e.g., Does the tutorial make sense? Is the first boss too hard?"
+                            value={gameFocusInput}
+                            onChange={(e) => setGameFocusInput(e.target.value)}
+                          />
+                        </div>
 
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-lg"
-                      disabled={profile.qaPoints < POINTS_PER_TESTER_SLOT || busy}
-                      onClick={handleCreateGame}
-                    >
-                      List Game &amp; Fund 1st Tester (-{POINTS_PER_TESTER_SLOT} pts)
-                    </button>
+                        <div className="ex-field">
+                          <label htmlFor="new-game-checkq">
+                            Optional: Quick in-game check question (proves they played)
+                          </label>
+                          <input
+                            id="new-game-checkq"
+                            type="text"
+                            className="ex-input"
+                            placeholder="e.g., What color is the shopkeeper's hat?"
+                            value={gameCheckQInput}
+                            onChange={(e) => setGameCheckQInput(e.target.value)}
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-lg"
+                          disabled={profile.qaPoints < POINTS_PER_TESTER_SLOT || busy}
+                          onClick={handleStartListing}
+                          data-testid="listing-start"
+                        >
+                          {busy ? "Checking your game..." : "Get My Game Code →"}
+                        </button>
+                        <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+                          {POINTS_PER_TESTER_SLOT} points are only spent once your game is verified and live.
+                        </p>
+                      </>
+                    )}
                   </div>
 
                   {/* REFERRAL CARD */}
@@ -1269,7 +1330,6 @@ export function ExchangeApp() {
         ) : null}
       </main>
 
-      {/* SIGN IN / OPTIONAL GAME OWNERSHIP VERIFICATION MODAL */}
       {authModalOpen ? (
         <div
           className="ex-modal-backdrop"
@@ -1279,7 +1339,7 @@ export function ExchangeApp() {
         >
           <div className="ex-modal">
             <div className="ex-modal-head">
-              <h2>Sign in to QA Exchange</h2>
+              <h2>{signInCode ? "Confirm it's you" : "Sign in to QA Exchange"}</h2>
               <button
                 type="button"
                 className="modal-close-inline"
@@ -1287,36 +1347,6 @@ export function ExchangeApp() {
                 aria-label="Close modal"
               >
                 ✕
-              </button>
-            </div>
-
-            <div className="ex-modal-tabs" role="tablist" aria-label="Sign in method">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={authMode === "signin"}
-                className={`ex-modal-tab${authMode === "signin" ? " active" : ""}`}
-                onClick={() => {
-                  setAuthMode("signin");
-                  setModalError("");
-                }}
-                data-testid="auth-tab-signin"
-              >
-                Quick Sign In
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={authMode === "verify"}
-                className={`ex-modal-tab${authMode === "verify" ? " active" : ""}`}
-                onClick={() => {
-                  setAuthMode("verify");
-                  setAuthStep("username");
-                  setModalError("");
-                }}
-                data-testid="auth-tab-verify"
-              >
-                Verify Ownership / Reset
               </button>
             </div>
 
@@ -1330,11 +1360,75 @@ export function ExchangeApp() {
               </div>
             ) : null}
 
-            {authMode === "signin" ? (
+            {signInCode ? (
+              <>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  {signInCode.avatarUrl ? (
+                    <Image
+                      src={signInCode.avatarUrl}
+                      alt=""
+                      width={38}
+                      height={38}
+                      unoptimized
+                      style={{ borderRadius: "50%" }}
+                    />
+                  ) : null}
+                  <div>
+                    <strong>@{signInCode.robloxUsername}</strong>
+                    <div className="muted" style={{ fontSize: 12 }}>
+                      This account is protected. Add this code to your game to sign in here.
+                    </div>
+                  </div>
+                </div>
+
+                {signInCode.games.length > 1 ? (
+                  <div className="ex-field">
+                    <label htmlFor="ex-signin-game">Game to use</label>
+                    <select
+                      id="ex-signin-game"
+                      className="ex-select"
+                      value={signInCode.code.universeId}
+                      disabled={busy}
+                      onChange={(e) => void handleSignIn(Number(e.target.value))}
+                    >
+                      {signInCode.games.map((g) => (
+                        <option key={g.universeId} value={g.universeId}>
+                          {g.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+
+                <CodeSteps code={signInCode.code} />
+
+                <div style={{ display: "flex", gap: 10 }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => {
+                      setSignInCode(null);
+                      setModalError("");
+                    }}
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-lg"
+                    style={{ flex: 1 }}
+                    disabled={busy}
+                    onClick={handleVerifySignIn}
+                    data-testid="auth-verify-complete"
+                  >
+                    {busy ? "Checking Roblox..." : "Verify & Sign In ✓"}
+                  </button>
+                </div>
+              </>
+            ) : (
               <>
                 <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
-                  Enter your Roblox username and choose a passcode (<strong>not</strong> your Roblox
-                  password). Accounts must be 30+ days old.
+                  Just your Roblox username. We never ask for a password. Accounts must be 30+ days old.
                 </p>
                 <div className="ex-field">
                   <label htmlFor="ex-signin-user">Roblox Username</label>
@@ -1346,55 +1440,8 @@ export function ExchangeApp() {
                     placeholder="e.g. Builderman"
                     value={usernameInput}
                     onChange={(e) => setUsernameInput(e.target.value)}
-                  />
-                </div>
-                <div className="ex-field">
-                  <label htmlFor="ex-signin-pass">
-                    Creator Passcode (6+ chars, NOT your Roblox password)
-                  </label>
-                  <input
-                    id="ex-signin-pass"
-                    type="password"
-                    autoComplete="current-password"
-                    className="ex-input"
-                    placeholder="Choose or enter your passcode"
-                    value={passcodeInput}
-                    onChange={(e) => setPasscodeInput(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter" && usernameInput.trim() && passcodeInput.trim()) {
-                        void handleQuickSignIn();
-                      }
-                    }}
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-lg"
-                  disabled={!usernameInput.trim() || !passcodeInput.trim() || busy}
-                  onClick={handleQuickSignIn}
-                  data-testid="auth-signin-submit"
-                >
-                  {busy ? "Signing in..." : "Continue →"}
-                </button>
-              </>
-            ) : authStep === "username" ? (
-              <>
-                <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
-                  Optional: Prove you own a Roblox account (or reset a forgotten passcode) by pasting a
-                  1-time code into any public Roblox experience description.
-                </p>
-                <div className="ex-field">
-                  <label htmlFor="ex-roblox-user">Roblox Username</label>
-                  <input
-                    id="ex-roblox-user"
-                    type="text"
-                    autoComplete="username"
-                    className="ex-input"
-                    placeholder="e.g. Builderman"
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && usernameInput.trim()) void handleStartVerify();
+                      if (e.key === "Enter" && usernameInput.trim() && !busy) void handleSignIn();
                     }}
                   />
                 </div>
@@ -1402,110 +1449,16 @@ export function ExchangeApp() {
                   type="button"
                   className="btn btn-primary btn-lg"
                   disabled={!usernameInput.trim() || busy}
-                  onClick={handleStartVerify}
-                  data-testid="auth-verify-start"
+                  onClick={() => void handleSignIn()}
+                  data-testid="auth-signin-submit"
                 >
-                  {busy ? "Finding public games..." : "Get 1-Time Code →"}
+                  {busy ? "Checking..." : "Continue →"}
                 </button>
+                <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+                  Until you verify a game, your points are saved in this browser only.
+                </p>
               </>
-            ) : pendingVerify ? (
-              <>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  {pendingVerify.avatarUrl ? (
-                    <Image
-                      src={pendingVerify.avatarUrl}
-                      alt=""
-                      width={38}
-                      height={38}
-                      unoptimized
-                      style={{ borderRadius: "50%" }}
-                    />
-                  ) : null}
-                  <div>
-                    <strong>@{pendingVerify.robloxUsername}</strong>
-                    <div className="muted" style={{ fontSize: 12 }}>
-                      Paste this code at the bottom of one of your public game descriptions (you can
-                      remove it right after)
-                    </div>
-                  </div>
-                </div>
-
-                <div className="ex-code-banner">
-                  <strong>{pendingVerify.bioCode}</strong>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      void navigator.clipboard?.writeText(pendingVerify.bioCode);
-                      setCodeCopied(true);
-                      window.setTimeout(() => setCodeCopied(false), 2000);
-                    }}
-                  >
-                    {codeCopied ? "Copied ✓" : "Copy Code"}
-                  </button>
-                </div>
-
-                {pendingVerify.sampleGames.length > 0 ? (
-                  <div className="ex-sample-games">
-                    <div className="muted" style={{ fontSize: 12, fontWeight: 700 }}>
-                      Detected public experiences:
-                    </div>
-                    <ul>
-                      {pendingVerify.sampleGames.map((g) => (
-                        <li key={g.id}>{g.name}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
-
-                <a
-                  href="https://create.roblox.com/dashboard/creations"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary btn-sm"
-                >
-                  Open Roblox Creator Dashboard ↗
-                </a>
-
-                <div className="ex-field">
-                  <label htmlFor="ex-reset-pass">
-                    Set / Reset Passcode (optional, 6+ chars)
-                  </label>
-                  <input
-                    id="ex-reset-pass"
-                    type="password"
-                    autoComplete="new-password"
-                    className="ex-input"
-                    placeholder="Leave blank to keep current passcode"
-                    value={resetPasscodeInput}
-                    onChange={(e) => setResetPasscodeInput(e.target.value)}
-                  />
-                </div>
-
-                <div style={{ display: "flex", gap: 10 }}>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => {
-                      setAuthStep("username");
-                      setModalError("");
-                    }}
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-lg"
-                    style={{ flex: 1 }}
-                    disabled={busy}
-                    onClick={handleCompleteVerify}
-                    data-testid="auth-verify-complete"
-                  >
-                    {busy ? "Checking descriptions..." : "Verify Game Description ✓"}
-                  </button>
-                </div>
-              </>
-            ) : null}
+            )}
           </div>
         </div>
       ) : null}
