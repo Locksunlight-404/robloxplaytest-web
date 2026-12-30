@@ -32,6 +32,8 @@ export const SESSION_TTL_SEC = 90 * 24 * 60 * 60;
 export const CHALLENGE_TTL_SEC = 20 * 60;
 /** An unfinished test holds its game's turn for this long, then someone else can take it. */
 const TEST_HOLD_MIN = 120;
+/** Dino Drive, by the owner of this site. It never runs out of turns and takes every other test. */
+const HOUSE_PLACE_ID = 117343815060708;
 const PASSWORD_MAX_ATTEMPTS = 5;
 const PASSWORD_LOCK_MIN = 15;
 const PASSWORD_RESET_WINDOW_MIN = 30;
@@ -155,7 +157,12 @@ function mapGame(row: GameRow): ExchangeGameDTO {
     focusPrompt: row.focus_prompt,
     ownershipVerified: Boolean(row.ownership_verified),
     robloxUrl: `https://www.roblox.com/games/${row.place_id}`,
+    alwaysOn: isHouseGame(row),
   };
+}
+
+function isHouseGame(row: GameRow): boolean {
+  return Number(row.place_id) === HOUSE_PLACE_ID;
 }
 
 function mapProfile(row: ProfileRow): ExchangeProfileDTO {
@@ -599,29 +606,52 @@ export async function completeSignIn(rawSecret: string | undefined) {
 
 type Db = ReturnType<typeof getExchangeDb>;
 
-/** Every game with a turn left, longest wait first. Turns held by a test in progress do not count. */
+/**
+ * Every game with a turn left, fewest tests first, then longest wait.
+ * Turns held by a test in progress do not count. The house game is always included.
+ */
 async function getQueue(sb: Db): Promise<GameRow[]> {
   const heldSince = new Date(Date.now() - TEST_HOLD_MIN * 60 * 1000).toISOString();
-  const [gamesRes, heldRes] = await Promise.all([
+  const [gamesRes, houseRes, heldRes] = await Promise.all([
     sb
       .from("exchange_games")
       .select("*")
       .eq("active", true)
       .gt("credits_remaining", 0)
+      .order("verified_playtests", { ascending: true })
       .order("queued_at", { ascending: true })
       .limit(500),
+    sb.from("exchange_games").select("*").eq("active", true).eq("place_id", HOUSE_PLACE_ID).limit(1),
     sb
       .from("exchange_playtests")
       .select("game_id")
       .eq("status", "active")
       .gt("started_at", heldSince),
   ]);
-  if (gamesRes.error || heldRes.error) throw new Error("Could not load the queue. Please try again.");
+  if (gamesRes.error || houseRes.error || heldRes.error) {
+    throw new Error("Could not load the queue. Please try again.");
+  }
   const held = new Map<string, number>();
   for (const row of heldRes.data ?? []) held.set(row.game_id, (held.get(row.game_id) ?? 0) + 1);
-  return ((gamesRes.data ?? []) as GameRow[]).filter(
-    (g) => Number(g.credits_remaining) > (held.get(g.id) ?? 0),
+  const members = ((gamesRes.data ?? []) as GameRow[]).filter(
+    (g) => !isHouseGame(g) && Number(g.credits_remaining) > (held.get(g.id) ?? 0),
   );
+  return [...members, ...((houseRes.data ?? []) as GameRow[])];
+}
+
+/** The house game takes every other test: first if the last test was someone else's game, otherwise second. */
+async function placeHouseGame(sb: Db, games: GameRow[]): Promise<GameRow[]> {
+  const house = games.find(isHouseGame);
+  if (!house || games.length === 1) return games;
+  const { data } = await sb
+    .from("exchange_playtests")
+    .select("game_id")
+    .in("status", ["active", "submitted", "approved", "flagged"])
+    .order("started_at", { ascending: false })
+    .limit(1);
+  const houseWasLast = data?.[0]?.game_id === house.id;
+  const [first, ...rest] = games.filter((g) => g !== house);
+  return houseWasLast ? [first, house, ...rest] : [house, first, ...rest];
 }
 
 /** Games this person cannot be given: their own, and any they have already tested. */
@@ -661,7 +691,10 @@ export async function getExchangeOverview(
   ]);
 
   const excluded = profileRow ? await getExcludedGameIds(sb, profileRow) : new Set<string>();
-  const available = queue.filter((g) => !excluded.has(g.id));
+  const available = await placeHouseGame(
+    sb,
+    queue.filter((g) => !excluded.has(g.id)),
+  );
   const skipped = new Set(skippedIds);
   const next = available.find((g) => !skipped.has(g.id)) ?? null;
 
@@ -846,13 +879,14 @@ async function changeBankedTurns(sb: Db, profileId: string, delta: number): Prom
   return false;
 }
 
-/** The turn goes to the tester's game with the fewest turns, or is saved until they add one. */
+/** The turn goes to the tester's game with the fewest turns, or is saved until they add one that needs it. */
 async function giveTurn(sb: Db, profileId: string): Promise<string | null> {
   const { data } = await sb
     .from("exchange_games")
     .select("*")
     .eq("owner_profile_id", profileId)
     .eq("active", true)
+    .neq("place_id", HOUSE_PLACE_ID)
     .order("credits_remaining", { ascending: true })
     .order("created_at", { ascending: true })
     .limit(1);

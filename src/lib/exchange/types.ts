@@ -25,6 +25,8 @@ export interface ExchangeGameDTO {
   focusPrompt: string;
   ownershipVerified: boolean;
   robloxUrl: string;
+  /** The site owner's own game, which never leaves the queue. */
+  alwaysOn: boolean;
 }
 
 export interface ExchangeMyGameDTO extends ExchangeGameDTO {

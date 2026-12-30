@@ -14,17 +14,10 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
-function ordinal(n: number): string {
-  const teen = n % 100 >= 11 && n % 100 <= 13;
-  const suffix = teen ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
-  return `${n}${suffix}`;
-}
-
 function queueStatus(game: ExchangeMyGameDTO): string {
+  if (game.alwaysOn) return "Always in the queue";
   if (game.turnsLeft === 0) return "Not in the queue. Test a game to put it back in.";
-  const turns = `${plural(game.turnsLeft, "test")} to come`;
-  if (game.position === null) return `Being tested now · ${turns}`;
-  return `${game.position === 1 ? "Next" : ordinal(game.position)} in the queue · ${turns}`;
+  return game.position === null ? "Being tested now" : "In the queue";
 }
 
 async function fetchOverview(skipped: string[]): Promise<ExchangeOverviewDTO> {
@@ -179,7 +172,8 @@ export function ExchangeApp() {
               confused you.
             </li>
             <li>
-              <strong>Get one back.</strong> Every test you do puts your game back in the queue.
+              <strong>Get one back.</strong> Every test you do puts your game back in the queue. Games
+              with the fewest tests go first.
             </li>
           </ol>
           </div>
@@ -225,7 +219,7 @@ export function ExchangeApp() {
           />
         ) : next ? (
           <section className="ex-panel ex-panel-main" data-testid="next-game">
-            <GameHeading game={next} label="Next in the queue" />
+            <GameHeading game={next} label={next.alwaysOn ? "From the maker of this site" : "Next in the queue"} />
             <div className="ex-look-at">
               <strong>What to look at</strong>
               <p>{next.focusPrompt}</p>
@@ -288,7 +282,7 @@ export function ExchangeApp() {
               <>
                 {profile.bankedTurns > 0 ? (
                   <p className="ex-saved">
-                    You have earned {plural(profile.bankedTurns, "test")}. Add your game to use{" "}
+                    You have earned {plural(profile.bankedTurns, "test")}. Add {myGames.length > 0 ? "another" : "your"} game to use{" "}
                     {profile.bankedTurns === 1 ? "it" : "them"}.
                   </p>
                 ) : null}
