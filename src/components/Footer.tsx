@@ -7,18 +7,15 @@ export function Footer() {
     <footer className="site-footer">
       <div className="container">
         <div className="footer-inner">
-          <Brand subtitle="Free & open-source Roblox playtest queue for TikTok LIVE" />
+          <Link href="/" className="brand-link" aria-label="RobloxPlaytest home">
+            <Brand icon="site" />
+          </Link>
           <nav className="footer-links" aria-label="Footer">
-            <Link href="/app">Web App</Link>
-            <Link href="/exchange">Playtest Exchange</Link>
-            <a href="#get-the-app">Windows App</a>
+            <Link href="/stream">TikTok Stream Queue</Link>
+            <Link href="/community">Creator Community</Link>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
               GitHub
             </a>
-            <a href="#features">Features</a>
-            <a href="#setup">OBS Setup</a>
-            <a href="#faq">FAQ</a>
-            <a href="#top">Top ↑</a>
           </nav>
         </div>
         <p className="disclaimer">

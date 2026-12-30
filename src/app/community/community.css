@@ -1,4 +1,18 @@
+/* Day side: the Creator Community. */
 .ex-shell {
+  --bg: #f3f2ff;
+  --surface: #ffffff;
+  --surface-hover: #efedff;
+  --border: #dcd9f5;
+  --border-strong: #b9b4e6;
+  --text: #17134a;
+  --muted: #5d5890;
+  --cyan: #4a32e6;
+  --cyan-soft: #e7e3ff;
+  --green-soft: #d9f7df;
+  --day: #ffd23f;
+  --shadow: 0 14px 40px rgba(23, 19, 74, 0.2);
+  font-family: var(--font-rubik), system-ui, sans-serif;
   min-height: 100vh;
   background: var(--bg);
   color: var(--text);
@@ -8,9 +22,7 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(8, 12, 19, 0.92);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--border);
+  background: var(--day);
 }
 
 .ex-topbar-inner {
@@ -90,7 +102,7 @@
   height: 32px;
   border-radius: 50%;
   overflow: hidden;
-  background: #1e293b;
+  background: var(--cyan-soft);
   color: var(--cyan);
   font-weight: 800;
   text-transform: uppercase;
@@ -102,7 +114,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  background: #1e293b;
+  background: var(--cyan-soft);
 }
 
 .ex-chevron {
@@ -148,7 +160,7 @@
 }
 
 .ex-account-who .is-verified {
-  color: #86efac;
+  color: #14713a;
 }
 
 .ex-menu-item {
@@ -208,28 +220,28 @@
 }
 
 .ex-alert-error {
-  background: rgba(244, 63, 94, 0.12);
-  border: 1px solid rgba(244, 63, 94, 0.38);
-  color: #fecdd3;
+  background: #ffe1e5;
+  border: 0;
+  color: #8f1230;
 }
 
 .ex-alert-success {
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.38);
-  color: #bbf7d0;
+  background: var(--green-soft);
+  border: 0;
+  color: #0f5a2d;
 }
 
 .ex-progress-track {
   width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.25);
   overflow: hidden;
 }
 
 .ex-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #38bdf8, #4ade80);
+  background: var(--day);
   transition: width 0.4s linear;
 }
 
@@ -246,7 +258,7 @@
 .ex-field label {
   font-size: 12.5px;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--text);
 }
 
 .ex-input,
@@ -270,15 +282,15 @@
 .ex-input:focus,
 .ex-textarea:focus,
 .ex-select:focus {
-  outline: 2px solid rgba(56, 189, 248, 0.45);
+  outline: 3px solid var(--cyan);
   outline-offset: 1px;
 }
 
 .ex-paste-zone {
   padding: 16px;
   border-radius: 11px;
-  border: 1.5px dashed rgba(56, 189, 248, 0.4);
-  background: rgba(8, 12, 19, 0.7);
+  border: 2px dashed var(--border-strong);
+  background: var(--bg);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -310,7 +322,7 @@
   object-fit: cover;
   border: 1px solid var(--border-strong);
   flex-shrink: 0;
-  background: #0b111d;
+  background: var(--cyan-soft);
 }
 
 .ex-game-meta {
@@ -351,15 +363,14 @@
   object-fit: contain;
   border-radius: 8px;
   border: 1px solid var(--border);
-  background: #04070e;
+  background: var(--bg);
 }
 
 .ex-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(3, 6, 12, 0.84);
-  backdrop-filter: blur(8px);
+  background: rgba(23, 19, 74, 0.72);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -390,7 +401,7 @@
   padding-left: 20px;
   font-size: 13px;
   line-height: 1.5;
-  color: #e2e8f0;
+  color: var(--text);
 }
 
 .ex-modal-head {
@@ -409,7 +420,7 @@
   padding: 14px;
   border-radius: 10px;
   background: var(--bg);
-  border: 1px solid rgba(56, 189, 248, 0.45);
+  border: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -420,7 +431,7 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 20px;
   letter-spacing: 0.08em;
-  color: #7dd3fc;
+  color: var(--cyan);
 }
 
 .ex-empty {
@@ -446,18 +457,28 @@
   text-overflow: ellipsis;
 }
 
-.ex-intro h1 {
-  margin: 0;
-  font-size: clamp(25px, 6vw, 34px);
-  font-weight: 900;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+.ex-intro {
+  padding: 26px 0 40px;
+  background: var(--day);
 }
 
-.ex-intro > p {
+.ex-intro .container {
+  max-width: 640px;
+}
+
+.ex-intro h1 {
+  margin: 0;
+  max-width: 13ch;
+  font-size: clamp(36px, 9.5vw, 54px);
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.ex-intro p {
   margin: 8px 0 0;
   font-size: 16px;
-  color: #cbd5e1;
+  color: var(--text);
 }
 
 .ex-intro ol {
@@ -466,7 +487,7 @@
   display: grid;
   gap: 8px;
   font-size: 14.5px;
-  color: #cbd5e1;
+  color: var(--text);
 }
 
 .ex-intro strong {
@@ -492,7 +513,7 @@
 }
 
 .ex-panel-main {
-  border-color: rgba(56, 189, 248, 0.45);
+  border: 0;
 }
 
 .ex-panel .btn-lg {
@@ -551,7 +572,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   background: var(--green-soft);
-  color: #bbf7d0;
+  color: #0f5a2d;
   font-size: 14px;
   font-weight: 600;
 }
@@ -566,6 +587,143 @@
 
 .ex-empty .btn {
   margin-top: 12px;
+}
+
+.ex-shell .btn {
+  border-radius: 12px;
+}
+
+.ex-shell .btn:hover {
+  transform: none;
+}
+
+.ex-shell .btn-primary {
+  background: var(--cyan);
+  color: #fff;
+}
+
+.ex-shell .btn-primary:hover {
+  background: #3a24c9;
+}
+
+.ex-shell .btn-secondary {
+  background: var(--surface);
+  border: 2px solid var(--text);
+}
+
+.ex-shell .btn-ghost {
+  color: var(--text);
+}
+
+.ex-shell .btn-ghost:hover {
+  background: rgba(74, 50, 230, 0.1);
+  color: var(--text);
+}
+
+.ex-topbar .ex-signin {
+  background: var(--text);
+}
+
+.ex-topbar .ex-account-btn {
+  border-color: transparent;
+}
+
+.ex-topbar .brand-text strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.ex-shell .ex-kicker {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ex-shell .ex-panel {
+  border: 0;
+  border-radius: 18px;
+}
+
+.ex-shell .ex-panel h3 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ex-section h2 {
+  letter-spacing: -0.02em;
+}
+
+/* The one thing to do next is the only solid block of colour on the page. */
+.ex-shell .ex-panel-main {
+  --muted: #d3ccff;
+  padding: 24px;
+  background: #4a32e6;
+  color: #fff;
+}
+
+.ex-panel-main .ex-kicker {
+  color: var(--day);
+}
+
+.ex-panel-main .ex-game-icon {
+  background: #6a56ee;
+  border-color: transparent;
+}
+
+.ex-panel-main .btn-primary,
+.ex-panel-main .btn-primary:hover {
+  background: var(--day);
+  color: #17134a;
+}
+
+.ex-panel-main .btn-primary:disabled {
+  background: #6a56ee;
+  color: #fff;
+  opacity: 1;
+}
+
+.ex-panel-main .btn-ghost,
+.ex-panel-main .btn-ghost:hover {
+  color: #fff;
+}
+
+.ex-panel-main .ex-field label,
+.ex-panel-main .ex-hint {
+  color: #fff;
+}
+
+.ex-panel-main .ex-textarea,
+.ex-panel-main .ex-paste-zone {
+  background: #fff;
+  border-color: transparent;
+}
+
+.ex-panel-main .ex-paste-zone .muted {
+  color: #5d5890;
+}
+
+.ex-shell a:focus-visible,
+.ex-shell button:focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+.ex-panel-main a:focus-visible,
+.ex-panel-main button:focus-visible,
+.ex-panel-main .ex-textarea:focus {
+  outline: 3px solid var(--day);
+}
+
+.ex-foot {
+  padding: 0 0 40px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ex-foot .container {
+  max-width: 640px;
 }
 
 @media (max-width: 640px) {

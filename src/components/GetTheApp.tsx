@@ -35,15 +35,15 @@ const SMARTSCREEN_SHOTS: SmartScreenShot[] = [
 ];
 
 const WEB_POINTS = [
-  "Runs straight in Chrome, Edge, Safari, or mobile",
-  "Instant overlay URL for OBS & TikTok LIVE Studio",
-  "Phone remote control via QR code from anywhere",
+  "Opens in Chrome, Edge or Safari",
+  "Gives you a link for OBS or TikTok LIVE Studio",
+  "Lets you run the queue from your phone, anywhere",
 ];
 
 const WINDOWS_POINTS = [
-  "Runs 100% locally on your PC with unlimited sessions",
-  "Built-in frameless Pop-Out Window & local OBS overlay",
-  "Automatic updates on startup (Windows 10/11)",
+  "Runs entirely on your own PC, for as long as you like",
+  "Has a pop-out queue window you can capture",
+  "Updates itself when it starts",
 ];
 
 export function GetTheApp() {
@@ -75,7 +75,7 @@ export function GetTheApp() {
   }, []);
 
   async function handleShareOrCopyForPc() {
-    const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/#get-the-app` : "";
+    const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/stream#get-the-app` : "";
     if (!shareUrl) return;
 
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
@@ -110,22 +110,19 @@ export function GetTheApp() {
   return (
     <section id="get-the-app" className="section">
       <div className="container">
-        <SectionHead tag="Download or run online" title={`Choose how you run ${SITE_NAME}`}>
-          Both versions are 100% free, open source, and require zero TikTok or Roblox login.
-        </SectionHead>
+        <SectionHead title="Two ways to run it">Both are free and open source.</SectionHead>
 
         <div className="platform-grid">
           {/* OPTION 1: WEB APP */}
           <article className="platform-card platform-card-web">
             <div className="platform-card-top">
-              <span className="platform-badge badge-cyan">Fastest start · Zero install</span>
               <div className="platform-head">
                 <div className="platform-icon icon-cyan" aria-hidden="true">
                   <GlobeIcon size={21} />
                 </div>
                 <div>
-                  <h3>Web App</h3>
-                  <p className="muted">Any browser · Windows, Mac &amp; mobile</p>
+                  <h3>In your browser</h3>
+                  <p className="muted">Nothing to install. Works on any computer or phone.</p>
                 </div>
               </div>
             </div>
@@ -141,18 +138,14 @@ export function GetTheApp() {
 
             <div className="platform-cta">
               <Link href="/app" className="btn btn-primary btn-lg btn-block">
-                Open Web App →
+                Open the app
               </Link>
-              <p className="platform-meta">No download, no account, ready in 10 seconds.</p>
             </div>
           </article>
 
           {/* OPTION 2: WINDOWS DESKTOP APP */}
           <article className="platform-card platform-card-win">
             <div className="platform-card-top">
-              <span className="platform-badge badge-green">
-                Windows 10/11 · {version || "Latest"}
-              </span>
               <div className="platform-head">
                 <Image
                   src="/brand-icon.svg"
@@ -162,8 +155,8 @@ export function GetTheApp() {
                   className="platform-brand-img"
                 />
                 <div>
-                  <h3>Windows Desktop App</h3>
-                  <p className="muted">Single installer (.exe) · Auto-updates</p>
+                  <h3>On your Windows PC</h3>
+                  <p className="muted">Windows 10 and 11{version ? `, ${version}` : ""}</p>
                 </div>
               </div>
             </div>
@@ -202,7 +195,7 @@ export function GetTheApp() {
                   onClick={handleShareOrCopyForPc}
                   data-testid="mobile-share-pc-btn"
                 >
-                  {linkCopied ? "✓ Link copied for your PC!" : "Send Installer Link to Your PC"}
+                  {linkCopied ? "✓ Link copied for your PC!" : "Send the link to your PC"}
                 </button>
               </div>
 
@@ -210,7 +203,7 @@ export function GetTheApp() {
                 <summary>
                   <span className="smartscreen-summary-label">
                     <ShieldCheckIcon size={15} />
-                    Windows SmartScreen help (More info → Run anyway)
+                    Windows warned you about it?
                   </span>
                 </summary>
                 <div className="smartscreen-accordion-body">
@@ -251,8 +244,8 @@ export function GetTheApp() {
           <div className="oss-strip-copy">
             <GithubIcon size={20} />
             <div>
-              <strong>100% Free &amp; Open Source on GitHub</strong>
-              <span>Inspect every line of code, report issues, or build it yourself. No paywalls or subscriptions.</span>
+              <strong>Open source on GitHub</strong>
+              <span>Read the code, report a problem, or build it yourself.</span>
             </div>
           </div>
           <a
@@ -262,7 +255,7 @@ export function GetTheApp() {
             className="btn btn-secondary btn-sm"
             data-testid="github-source-btn"
           >
-            View Source on GitHub ↗
+            View on GitHub
           </a>
         </div>
       </div>

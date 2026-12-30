@@ -12,18 +12,18 @@ export const DASHBOARD_PREVIEWS: PreviewShot[] = [
   {
     id: "dash-playing",
     src: "/media/v2/dashboard-playing.png",
-    label: "Now Playing & Gifts",
-    title: "Live queue, 1-click Roblox launch & Gift Bumps",
+    label: "Playing a game",
+    title: "Everything on one screen",
     caption:
-      "Track the active game timer, launch Roblox Player in one click, and see gift-bumped games automatically sorted to the top.",
+      "See what is playing and what is next, and open each game in Roblox with one click.",
     width: 2640,
     height: 1640,
   },
   {
     id: "dash-waiting",
     src: "/media/v2/dashboard-waiting.png",
-    label: "!here Check-In",
-    title: "20-second !here check-in timer",
+    label: "Checking in",
+    title: "Is the next viewer still here?",
     caption:
       "Confirm the viewer is still watching before loading their game, with instant controls to confirm, retry, or move them to the back.",
     width: 2640,
@@ -64,56 +64,48 @@ export const OVERLAY_PREVIEWS: PreviewShot[] = [
   },
 ];
 
-export type FeatureIconKey = "search" | "shield" | "timer" | "phone" | "pause" | "chat";
-
-export const FEATURES: {
-  icon: FeatureIconKey;
-  title: string;
-  body: string;
-}[] = [
+export const FEATURES = [
   {
-    icon: "search",
-    title: "Auto Roblox game lookup",
-    body: "Matches game names, Game - Creator searches, or Roblox links with real icons. Unmatched indie games fill in live when the viewer pastes a link.",
+    title: "Finds the game for you",
+    body: "Chat can type a name, a creator, or a link. The real title and icon appear on their own.",
   },
   {
-    icon: "shield",
-    title: "No duplicate spam",
-    body: "The same game cannot be queued twice across chat commands, manual adds, or history re-queues.",
+    title: "Checks the viewer is still there",
+    body: "The next person has 20 seconds to type !here. If they have gone, skip to the next game.",
   },
   {
-    icon: "timer",
-    title: "!here check-in timer",
-    body: "Gives the next viewer 20 seconds to confirm they are still watching, with optional auto-skip if they left.",
+    title: "Gifts can jump the queue, if you want",
+    body: "Leave it off for first come, first served. Turn it on and bigger gifts move a game further up.",
   },
   {
-    icon: "phone",
-    title: "Built for mobile viewers",
-    body: "Transparent overlay scales cleanly in OBS Studio and TikTok LIVE Studio and auto-scrolls so everyone sees their spot.",
+    title: "No repeats",
+    body: "The same game cannot be queued twice, however many times someone types it.",
   },
   {
-    icon: "pause",
-    title: "Pause with a note",
-    body: "Close new !play entries while finishing your final games without hiding the current queue.",
+    title: "Easy to read on a phone",
+    body: "The on-screen queue works in OBS and TikTok LIVE Studio, and scrolls so everyone sees their spot.",
   },
   {
-    icon: "chat",
-    title: "Live chat & phone remote",
-    body: "Scan a QR code to read TikTok chat and run the queue from your phone (from anywhere on Web, or local Wi-Fi on Windows).",
+    title: "Run it from your phone",
+    body: "Scan a QR code to read chat and move the queue along without leaving your game.",
+  },
+  {
+    title: "Wind down without drama",
+    body: "Pause new requests with a short note while you finish the games already waiting.",
   },
 ];
 
 export const FAQ = [
   {
-    q: "Should I use the Web App or the Windows Desktop App?",
-    a: "Use the Web App for zero setup on any browser (Windows, Mac, Chromebook, or phone). Choose the Windows Desktop App if you stream on Windows and want a 100% local TikTok connection plus a built-in frameless Pop-Out Window.",
+    q: "Browser or Windows: which should I use?",
+    a: "Start with the browser version: there is nothing to install, and it works on a Mac, Chromebook or phone too. Pick the Windows app if you want everything to run on your own PC, or you want the pop-out queue window.",
   },
   {
     q: "Do I need to log into TikTok or Roblox?",
-    a: "Never. Just enter your public TikTok @username and click Connect. RobloxPlaytest reads public live chat with zero passwords, zero account logins, and zero paywalls.",
+    a: "Never. Just enter your public TikTok @username and click Connect. It only reads your public live chat, and everything is free.",
   },
   {
-    q: "How does TikTok gift queue bumping work?",
+    q: "How do gifts move a game up the queue?",
     a: "It is 100% optional and can be toggled on or off anytime in Settings. When enabled, gifts move a viewer's game higher up the queue by diamond value, and gifts sent before !play are credited automatically once they submit their game.",
   },
   {

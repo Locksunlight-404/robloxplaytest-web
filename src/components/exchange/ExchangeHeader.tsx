@@ -18,7 +18,7 @@ export function ExchangeHeader({ profile, loading, onSignIn, onPassword, onSignO
     <header className="ex-topbar">
       <div className="container ex-topbar-inner">
         <Link href="/" className="brand-link ex-logo" aria-label="RobloxPlaytest home">
-          <Brand subtitle="Playtest Exchange" />
+          <Brand icon="community" name="Creator Community" />
         </Link>
         {profile ? (
           <AccountMenu profile={profile} onPassword={onPassword} onSignOut={onSignOut} />

@@ -606,7 +606,7 @@ export function OnlineDashboard() {
     <div className="oa-page">
       <div className="oa-shell">
         <header className="oa-topbar">
-          <Link href="/" className="oa-brand">
+          <Link href="/stream" className="oa-brand">
             <Image src="/brand-icon.svg" alt="" width={36} height={36} />
             <div className="oa-brand-copy">
               <strong>RobloxPlaytest</strong>

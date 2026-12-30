@@ -1,8 +1,11 @@
 // Central site configuration. Change values here or via Vercel environment variables.
 
 export const SITE_NAME = "RobloxPlaytest";
-export const SITE_TAGLINE = "TikTok LIVE to Roblox";
 export const SITE_DESCRIPTION =
+  "Two free tools for Roblox: a TikTok LIVE queue that lets your chat pick the games, and a community where creators test each other's games.";
+
+export const STREAM_NAME = "TikTok Stream Queue";
+export const STREAM_DESCRIPTION =
   "Turn TikTok LIVE chat into an automatic Roblox playtest queue with live game icons, optional TikTok gift queue bumping, !here check-in timers, one-click Roblox launch, and a mobile-ready OBS overlay.";
 
 export const GITHUB_URL = "https://github.com/Locksunlight-404/robloxplaytest";

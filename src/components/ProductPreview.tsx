@@ -28,10 +28,7 @@ export function ProductPreview() {
   return (
     <section id="preview" className="section section-alt">
       <div className="container">
-        <SectionHead tag="Product preview" title="See the dashboard and live overlay">
-          Real screenshots of the current app with matched Roblox icons, synced timers, and gift-bumped queue
-          badges.
-        </SectionHead>
+        <SectionHead title="What you see, and what they see" />
 
         {/* Primary switcher + sub-tabs ALWAYS above the preview so mobile taps update right in view */}
         <div className="preview-controls">
@@ -45,7 +42,7 @@ export function ProductPreview() {
               data-testid="preview-mode-dashboard"
             >
               <MonitorIcon size={15} />
-              Streamer Dashboard
+              Your dashboard
             </button>
             <button
               type="button"
@@ -56,7 +53,7 @@ export function ProductPreview() {
               data-testid="preview-mode-overlay"
             >
               <SmartphoneIcon size={15} />
-              Live Stream Overlay
+              On your stream
             </button>
           </div>
 

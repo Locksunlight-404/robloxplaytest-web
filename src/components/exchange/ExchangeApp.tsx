@@ -8,7 +8,7 @@ import { GameHeading } from "@/components/exchange/GameHeading";
 import { PasswordModal } from "@/components/exchange/PasswordModal";
 import { SignInModal } from "@/components/exchange/SignInModal";
 import type { ExchangeMyGameDTO, ExchangeOverviewDTO } from "@/lib/exchange/types";
-import "@/app/exchange/exchange.css";
+import "@/app/community/community.css";
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -165,25 +165,28 @@ export function ExchangeApp() {
         onSignOut={() => void signOut()}
       />
 
+      {!loading && isNew && !overview?.activeTest ? (
+        <section className="ex-intro">
+          <div className="container">
+          <h1>Get your game tested by other creators</h1>
+          <p>Test one game, get one test back. It is free.</p>
+          <ol>
+            <li>
+              <strong>Add your game.</strong> It joins the queue, and your first test is free.
+            </li>
+            <li>
+              <strong>Test someone else&apos;s.</strong> Play for 8 minutes, then say what you liked and what
+              confused you.
+            </li>
+            <li>
+              <strong>Get one back.</strong> Every test you do puts your game back in the queue.
+            </li>
+          </ol>
+          </div>
+        </section>
+      ) : null}
+
       <main className="container ex-main">
-        {!loading && isNew && !overview?.activeTest ? (
-          <section className="ex-intro">
-            <h1>Get your Roblox game tested by other devs</h1>
-            <p>Test one game, get one test back. It is free.</p>
-            <ol>
-              <li>
-                <strong>Add your game.</strong> It joins the queue, and your first test is free.
-              </li>
-              <li>
-                <strong>Test someone else&apos;s.</strong> Play for 8 minutes, then say what you liked and what
-                confused you.
-              </li>
-              <li>
-                <strong>Get one back.</strong> Every test you do puts your game back in the queue.
-              </li>
-            </ol>
-          </section>
-        ) : null}
 
         {error ? (
           <div className="ex-alert ex-alert-error" role="alert">
@@ -371,6 +374,10 @@ export function ExchangeApp() {
           </section>
         ) : null}
       </main>
+
+      <footer className="ex-foot">
+        <div className="container">Free to use. Not affiliated with or endorsed by Roblox Corporation.</div>
+      </footer>
 
       {signInOpen ? (
         <SignInModal

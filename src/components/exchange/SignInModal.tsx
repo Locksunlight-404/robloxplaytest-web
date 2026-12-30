@@ -88,7 +88,7 @@ export function SignInModal({
       className="ex-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Sign in to Playtest Exchange"
+      aria-label="Sign in to Creator Community"
     >
       <div className="ex-modal">
         <div className="ex-modal-head">

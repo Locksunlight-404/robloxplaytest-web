@@ -42,7 +42,7 @@ export function VideoTourButton() {
         data-testid="tour-video-btn"
       >
         <PlayIcon size={14} />
-        1-Min Tour
+        Watch the 1-minute tour
       </button>
 
       {open
