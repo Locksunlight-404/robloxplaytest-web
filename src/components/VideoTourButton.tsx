@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { SITE_NAME } from "@/lib/site";
+import { PlayIcon } from "./Icons";
 
 export function VideoTourButton() {
   const [open, setOpen] = useState(false);
@@ -36,12 +37,12 @@ export function VideoTourButton() {
     <>
       <button
         type="button"
-        className="btn btn-secondary btn-lg"
+        className="btn btn-ghost btn-lg"
         onClick={() => setOpen(true)}
         data-testid="tour-video-btn"
       >
-        <span aria-hidden="true">▶</span>
-        Watch the 1-Min Tour
+        <PlayIcon size={14} />
+        1-Min Tour
       </button>
 
       {open
@@ -51,12 +52,7 @@ export function VideoTourButton() {
               <div className="video-modal-dialog">
                 <div className="browser-frame">
                   <div className="browser-bar">
-                    <div className="window-dots" aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                    <div className="address-pill">{SITE_NAME} : 60-second narrated tour</div>
+                    <div className="address-pill">{SITE_NAME} · 60-second tour</div>
                     <button
                       type="button"
                       className="modal-close-inline"
@@ -73,7 +69,7 @@ export function VideoTourButton() {
                       controls
                       playsInline
                       preload="auto"
-                      poster="/media/01-dashboard-playing.png"
+                      poster="/media/v2/dashboard-playing.png"
                     >
                       <source src="/media/00-full-product-tour.mp4" type="video/mp4" />
                       <track

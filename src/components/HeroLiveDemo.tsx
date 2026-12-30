@@ -210,18 +210,13 @@ export function HeroLiveDemo() {
       {/* Top chrome bar */}
       <div className="hero-demo-bar">
         <div className="hero-demo-bar-left">
-          <div className="window-dots" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
           <span className={`hero-phase-pill phase-${phase}`}>
             <span className="hero-phase-dot" aria-hidden="true" />
             {phase === "before"
               ? "Before: Notepad & chat spam"
               : phase === "transition"
-                ? "Replacing Notepad..."
-                : "After: RobloxPlaytest pop-out"}
+                ? "Switching to live overlay..."
+                : "After: Live queue overlay"}
           </span>
         </div>
 
@@ -481,9 +476,9 @@ export function HeroLiveDemo() {
 
             <div className={`hero-chat-footer state-${phase}`}>
               {phase === "before" ? (
-                <span className="chat-warn-note">⚠ Streamer pausing gameplay to type into Notepad</span>
+                <span className="chat-warn-note">Streamer pausing gameplay to type into Notepad</span>
               ) : phase === "transition" ? (
-                <span className="chat-switch-note">Loading transparent pop-out overlay...</span>
+                <span className="chat-switch-note">Loading live queue overlay...</span>
               ) : (
                 <span className="chat-input-fake">Type !play &lt;game&gt; to join the queue...</span>
               )}

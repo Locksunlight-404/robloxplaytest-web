@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { APP_VERSION, DOWNLOAD_URL, GITHUB_URL, SITE_NAME } from "@/lib/site";
 import { isMobileViewport } from "@/lib/viewport";
+import { DownloadIcon, GithubIcon, GlobeIcon, ShieldCheckIcon } from "./Icons";
 import { Lightbox } from "./Lightbox";
 import { SectionHead } from "./SectionHead";
 
@@ -35,14 +36,14 @@ const SMARTSCREEN_SHOTS: SmartScreenShot[] = [
 
 const WEB_POINTS = [
   "Runs straight in Chrome, Edge, Safari, or mobile",
-  "Instant cloud overlay URL for OBS & TikTok LIVE Studio",
+  "Instant overlay URL for OBS & TikTok LIVE Studio",
   "Phone remote control via QR code from anywhere",
 ];
 
 const WINDOWS_POINTS = [
-  "100% local on your PC with no cloud session limits",
+  "Runs 100% locally on your PC with unlimited sessions",
   "Built-in frameless Pop-Out Window & local OBS overlay",
-  "Automatic silent updates on startup (Windows 10/11)",
+  "Automatic updates on startup (Windows 10/11)",
 ];
 
 export function GetTheApp() {
@@ -107,9 +108,9 @@ export function GetTheApp() {
   }
 
   return (
-    <section id="get-the-app" className="section section-highlight">
+    <section id="get-the-app" className="section">
       <div className="container">
-        <SectionHead tag="Free & open source" title={`Choose how you run ${SITE_NAME}`}>
+        <SectionHead tag="Download or run online" title={`Choose how you run ${SITE_NAME}`}>
           Both versions are 100% free, open source, and require zero TikTok or Roblox login.
         </SectionHead>
 
@@ -120,7 +121,7 @@ export function GetTheApp() {
               <span className="platform-badge badge-cyan">Fastest start · Zero install</span>
               <div className="platform-head">
                 <div className="platform-icon icon-cyan" aria-hidden="true">
-                  🌐
+                  <GlobeIcon size={21} />
                 </div>
                 <div>
                   <h3>Web App</h3>
@@ -177,7 +178,6 @@ export function GetTheApp() {
             </ul>
 
             <div className="platform-cta">
-              {/* Desktop: Direct .exe installer */}
               <div className="desktop-download-block">
                 {ready ? (
                   <a
@@ -185,7 +185,7 @@ export function GetTheApp() {
                     className="btn btn-secondary btn-lg btn-block"
                     data-testid="download-btn"
                   >
-                    <span aria-hidden="true">⬇</span>
+                    <DownloadIcon size={17} />
                     Download for Windows (.exe)
                   </a>
                 ) : (
@@ -195,7 +195,6 @@ export function GetTheApp() {
                 )}
               </div>
 
-              {/* Mobile: Compact PC handoff button */}
               <div className="mobile-pc-cta" data-testid="mobile-pc-guide">
                 <button
                   type="button"
@@ -207,10 +206,12 @@ export function GetTheApp() {
                 </button>
               </div>
 
-              {/* Collapsible SmartScreen help (keeps card crisp, screenshots 1 click away) */}
               <details className="smartscreen-accordion">
                 <summary>
-                  <span>🛡️ Windows SmartScreen help (More info → Run anyway)</span>
+                  <span className="smartscreen-summary-label">
+                    <ShieldCheckIcon size={15} />
+                    Windows SmartScreen help (More info → Run anyway)
+                  </span>
                 </summary>
                 <div className="smartscreen-accordion-body">
                   <p>
@@ -246,12 +247,9 @@ export function GetTheApp() {
           </article>
         </div>
 
-        {/* Clean open-source trust strip */}
         <div className="oss-strip">
           <div className="oss-strip-copy">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-            </svg>
+            <GithubIcon size={20} />
             <div>
               <strong>100% Free &amp; Open Source on GitHub</strong>
               <span>Inspect every line of code, report issues, or build it yourself. No paywalls or subscriptions.</span>

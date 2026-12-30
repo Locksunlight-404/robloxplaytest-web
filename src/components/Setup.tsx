@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { OBS_OVERLAY_URL } from "@/lib/site";
 import { CopyButton } from "./CopyButton";
+import { GlobeIcon, MonitorIcon } from "./Icons";
 import { SectionHead } from "./SectionHead";
 
 type SetupMode = "web" | "windows";
@@ -14,8 +15,8 @@ export function Setup() {
   return (
     <section id="setup" className="section section-alt">
       <div className="container">
-        <SectionHead tag="OBS & LIVE Studio setup" title="Go live with your overlay in 60 seconds">
-          Pick your version below for the exact steps in OBS Studio or TikTok LIVE Studio.
+        <SectionHead tag="How it works" title="Go live in 60 seconds">
+          Works with OBS Studio and TikTok LIVE Studio. Zero TikTok or Roblox login.
         </SectionHead>
 
         <div className="setup-tabs-wrap">
@@ -28,7 +29,8 @@ export function Setup() {
               onClick={() => setMode("web")}
               data-testid="setup-tab-web"
             >
-              🌐 Web App
+              <GlobeIcon size={15} />
+              Web App
             </button>
             <button
               type="button"
@@ -38,63 +40,63 @@ export function Setup() {
               onClick={() => setMode("windows")}
               data-testid="setup-tab-windows"
             >
-              💻 Windows App
+              <MonitorIcon size={15} />
+              Windows App
             </button>
           </div>
         </div>
 
         {mode === "web" ? (
-          <ol className="setup-steps" data-testid="setup-steps-web">
-            <li className="setup-step-card">
-              <span className="step-num">01</span>
-              <div className="setup-step-content">
-                <h3>Open the Web App &amp; connect</h3>
+          <ol className="setup-rail" data-testid="setup-steps-web">
+            <li className="setup-rail-item">
+              <span className="step-index">01</span>
+              <div className="setup-rail-body">
+                <h3>Connect your @username</h3>
                 <p>
-                  Visit <Link href="/app">/app</Link>, type your TikTok <code>@username</code>, and click{" "}
-                  <strong>Connect</strong>. No download or TikTok login needed.
+                  Open <Link href="/app">/app</Link>, type your TikTok <code>@username</code>, and click{" "}
+                  <strong>Connect</strong>. No download or account login.
                 </p>
               </div>
             </li>
-            <li className="setup-step-card">
-              <span className="step-num">02</span>
-              <div className="setup-step-content">
-                <h3>Add your live Overlay URL</h3>
+            <li className="setup-rail-item">
+              <span className="step-index">02</span>
+              <div className="setup-rail-body">
+                <h3>Drop the overlay into OBS or LIVE Studio</h3>
                 <p>
-                  Click <strong>Copy Overlay URL</strong> in the dashboard and paste it into a Browser Source in
-                  OBS Studio or TikTok LIVE Studio (recommended size: <code>520×740</code>).
+                  Click <strong>Copy OBS URL</strong> and paste it into a Browser Source sized to{" "}
+                  <code>520×740</code>.
                 </p>
               </div>
             </li>
-            <li className="setup-step-card">
-              <span className="step-num">03</span>
-              <div className="setup-step-content">
+            <li className="setup-rail-item">
+              <span className="step-index">03</span>
+              <div className="setup-rail-body">
                 <h3>Let chat run the queue</h3>
                 <p>
-                  Viewers queue games with <code>!play</code>, optionally bump with TikTok gifts, and check in
-                  with <code>!here</code> while you focus on playing.
+                  Viewers enter with <code>!play</code>, check in with <code>!here</code>, and you launch
+                  games straight in Roblox Player.
                 </p>
               </div>
             </li>
           </ol>
         ) : (
-          <ol className="setup-steps" data-testid="setup-steps-windows">
-            <li className="setup-step-card">
-              <span className="step-num">01</span>
-              <div className="setup-step-content">
-                <h3>Launch RobloxPlaytest</h3>
+          <ol className="setup-rail" data-testid="setup-steps-windows">
+            <li className="setup-rail-item">
+              <span className="step-index">01</span>
+              <div className="setup-rail-body">
+                <h3>Open RobloxPlaytest</h3>
                 <p>
-                  Open <strong>RobloxPlaytest</strong> from your Desktop or Start Menu and finish the quick
-                  Setup Wizard (choose standard or gift-bumped queue mode).
+                  Launch the Windows app and pick standard or gift-bumped queue mode in the 20-second
+                  startup wizard.
                 </p>
               </div>
             </li>
-            <li className="setup-step-card">
-              <span className="step-num">02</span>
-              <div className="setup-step-content">
-                <h3>Add the local Browser Source</h3>
+            <li className="setup-rail-item">
+              <span className="step-index">02</span>
+              <div className="setup-rail-body">
+                <h3>Add the local overlay</h3>
                 <p>
-                  In OBS Studio or TikTok LIVE Studio, add a Browser Source sized to <code>520×740</code>{" "}
-                  using this local URL:
+                  Use the built-in Pop-Out Window, or add a Browser Source (<code>520×740</code>) with:
                 </p>
                 <div className="copy-row">
                   <code>{OBS_OVERLAY_URL}</code>
@@ -102,13 +104,13 @@ export function Setup() {
                 </div>
               </div>
             </li>
-            <li className="setup-step-card">
-              <span className="step-num">03</span>
-              <div className="setup-step-content">
-                <h3>Connect &amp; launch in 1 click</h3>
+            <li className="setup-rail-item">
+              <span className="step-index">03</span>
+              <div className="setup-rail-body">
+                <h3>Connect &amp; play</h3>
                 <p>
-                  Enter your TikTok <code>@username</code>, click <strong>Connect</strong>, and open viewer games
-                  straight in Roblox Player with one click.
+                  Type your TikTok <code>@username</code>, click <strong>Connect</strong>, and let{" "}
+                  <code>!play</code> and <code>!here</code> handle the rest.
                 </p>
               </div>
             </li>

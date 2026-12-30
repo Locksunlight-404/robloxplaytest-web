@@ -1,197 +1,131 @@
-export type Shot = {
+export type PreviewShot = {
+  id: string;
   src: string;
-  title: string;
   label: string;
-  description: string;
+  title: string;
+  caption: string;
+  width: number;
+  height: number;
 };
 
-export const DASHBOARD_SHOTS: Shot[] = [
+export const DASHBOARD_PREVIEWS: PreviewShot[] = [
   {
-    src: "/media/01-dashboard-playing.png",
-    label: "Now Playing",
-    title: "Now Playing & Live Playtime Timer",
-    description:
-      "Active game card with the official icon, creator, player count, a live playtime badge, one-click Launch in Roblox, and the auto-following Live Chat Feed.",
+    id: "dash-playing",
+    src: "/media/v2/dashboard-playing.png",
+    label: "Now Playing & Gifts",
+    title: "Live queue, 1-click Roblox launch & Gift Bumps",
+    caption:
+      "Track the active game timer, launch Roblox Player in one click, and see gift-bumped games automatically sorted to the top.",
+    width: 2640,
+    height: 1640,
   },
   {
-    src: "/media/02-dashboard-waiting-here.png",
-    label: "Waiting for !here",
-    title: "Waiting for !here Check-In",
-    description:
-      "A live countdown for the viewer who submitted the game, with quick actions to confirm manually, restart the timer, move the game to the back, or change the Roblox match.",
-  },
-  {
-    src: "/media/03-dashboard-paused-history.png",
-    label: "Paused & History",
-    title: "Queue Paused & History Tracking",
-    description:
-      "Pause new submissions with a custom note while you finish your last games. Every completed game is logged in History with one-click re-queue.",
-  },
-  {
-    src: "/media/04-dashboard-settings.png",
-    label: "Settings",
-    title: "Queue Settings",
-    description:
-      "Customize chat commands, optional TikTok gift queue bumping, check-in timer length, duplicate viewer policy, overlay auto-scroll interval, sound cues, and an optional EulerStream API key.",
+    id: "dash-waiting",
+    src: "/media/v2/dashboard-waiting.png",
+    label: "!here Check-In",
+    title: "20-second !here check-in timer",
+    caption:
+      "Confirm the viewer is still watching before loading their game, with instant controls to confirm, retry, or move them to the back.",
+    width: 2640,
+    height: 1640,
   },
 ];
 
-export const OVERLAY_SHOTS: Shot[] = [
+export const OVERLAY_PREVIEWS: PreviewShot[] = [
   {
-    src: "/media/05-overlay-now-playing.png",
+    id: "ov-playing",
+    src: "/media/v2/overlay-playing.png",
     label: "Now Playing",
-    title: "Now Playing & Up Next",
-    description:
-      "Shows the active game, a live playtime badge, the !play instruction bar between Now Playing and the queue, and every upcoming game below.",
+    title: "Mobile-readable live queue overlay",
+    caption:
+      "Shows the active game, playtime timer, !play join strip, and upcoming games with gold badges for gift-bumped spots.",
+    width: 960,
+    height: 1380,
   },
   {
-    src: "/media/06-overlay-waiting-here.png",
+    id: "ov-waiting",
+    src: "/media/v2/overlay-waiting.png",
     label: "!here Countdown",
-    title: "!here Check-In Countdown",
-    description:
-      "Highlights the viewer who needs to confirm with a bold countdown and progress bar that turns urgent red in the final 5 seconds.",
+    title: "Live !here check-in countdown",
+    caption:
+      "Synced directly with your dashboard so the viewer knows immediately it is their turn to type !here in chat.",
+    width: 960,
+    height: 1380,
   },
   {
-    src: "/media/07-overlay-new-toast.png",
-    label: "New Game Toast",
-    title: "New Game Added",
-    description:
-      "A compact notification the same height as a queue row, so new entries get celebrated without covering games already waiting.",
-  },
-  {
-    src: "/media/08-overlay-ask-url.png",
-    label: "Ask for URL",
-    title: "Ask for Roblox URL",
-    description:
-      "When an indie game is not matched automatically, the overlay asks the viewer to paste their Roblox URL or Place ID in chat.",
-  },
-  {
-    src: "/media/09-overlay-paused.png",
+    id: "ov-paused",
+    src: "/media/v2/overlay-paused.png",
     label: "Queue Paused",
-    title: "Queue Paused Banner",
-    description:
-      "Keeps the current game and remaining queue on screen while the join strip switches to an amber pause badge with your note.",
+    title: "Pause new entries with a custom note",
+    caption:
+      "Keep the current game and remaining queue visible while letting chat know you are wrapping up.",
+    width: 960,
+    height: 1380,
   },
 ];
 
-export const HOW_IT_WORKS = [
-  {
-    title: "Chat types !play",
-    body: "Viewers submit a game name, Game - Creator, or a Roblox URL. The app fetches the official icon, creator, and live player count automatically.",
-  },
-  {
-    title: "Viewer confirms !here",
-    body: "Click Next Game to start a check-in countdown (20 seconds by default). Only the viewer who submitted the game can confirm they are watching.",
-  },
-  {
-    title: "Launch & play",
-    body: "Hit Launch in Roblox to open Roblox Player directly, track playtime on screen, and move to the next game in one click.",
-  },
-];
+export type FeatureIconKey = "search" | "shield" | "timer" | "phone" | "pause" | "chat";
 
-export const GIFT_BUMP_HIGHLIGHTS = [
+export const FEATURES: {
+  icon: FeatureIconKey;
+  title: string;
+  body: string;
+}[] = [
   {
-    title: "100% optional streamer control",
-    body: "Choose gift-bumped priority or strictly first-come, first-served in the guided first-launch Setup Wizard, and toggle it anytime in Settings.",
+    icon: "search",
+    title: "Auto Roblox game lookup",
+    body: "Matches game names, Game - Creator searches, or Roblox links with real icons. Unmatched indie games fill in live when the viewer pastes a link.",
   },
   {
-    title: "Automatic diamond-weight priority",
-    body: "Heavier TikTok gifts automatically move a viewer's game higher up the line. Gifts sent before !play are saved and credited the moment they enter their game.",
+    icon: "shield",
+    title: "No duplicate spam",
+    body: "The same game cannot be queued twice across chat commands, manual adds, or history re-queues.",
   },
   {
-    title: "Gift Bumps panel & gold badges",
-    body: "Track who gifted, their gift weight, and the exact game they want tested in a dedicated Gift Bumps dashboard section, with gold badges on the queue, live chat feed, and mobile OBS overlay.",
-  },
-] as const;
-
-export const FEATURES = [
-  {
-    icon: "🔎",
-    tone: "cyan",
-    title: "Smart Roblox lookup",
-    body: "Resolves Roblox URLs, Game - Creator searches, and keywords with high-res icons. Unmatched indie games upgrade live when the viewer pastes their link.",
+    icon: "timer",
+    title: "!here check-in timer",
+    body: "Gives the next viewer 20 seconds to confirm they are still watching, with optional auto-skip if they left.",
   },
   {
-    icon: "🛡️",
-    tone: "green",
-    title: "Duplicate blocking",
-    body: "The same game can never be queued twice, whether it comes from chat, a manual add, or a re-queue from history.",
+    icon: "phone",
+    title: "Built for mobile viewers",
+    body: "Transparent overlay scales cleanly in OBS Studio and TikTok LIVE Studio and auto-scrolls so everyone sees their spot.",
   },
   {
-    icon: "⏱️",
-    tone: "amber",
-    title: "!here countdown",
-    body: "A customizable check-in timer with an urgent final 5 seconds, manual confirm, restart, move-to-back, and optional auto-advance.",
-  },
-  {
-    icon: "📱",
-    tone: "cyan",
-    title: "Mobile-ready overlay",
-    body: "Text scales to any OBS browser source and the queue smoothly auto-scrolls, so viewers on phones always see their spot.",
-  },
-  {
-    icon: "⏸️",
-    tone: "amber",
+    icon: "pause",
     title: "Pause with a note",
-    body: "Stop new !play entries when you are wrapping up while the current game, queue, and !here checks keep working.",
+    body: "Close new !play entries while finishing your final games without hiding the current queue.",
   },
   {
-    icon: "💬",
-    tone: "green",
+    icon: "chat",
     title: "Live chat & phone remote",
-    body: "Follow the auto-scrolling live chat on your PC, or scan a QR code to view TikTok chat and control the queue from your phone on local Wi-Fi.",
-  },
-] as const;
-
-export const REQUIREMENTS = [
-  "Windows 10 or 11 PC (64-bit)",
-  "Roblox Player installed",
-  "OBS Studio or TikTok LIVE Studio (for the overlay)",
-  "No Node.js, TikTok, or Roblox account login required",
-];
-
-export const INSTALL_STEPS = [
-  {
-    title: "Download RobloxPlaytest-Setup.exe",
-    body: "Grab the single Windows installer. Everything is built in, so there is no Node.js setup or terminal window.",
-  },
-  {
-    title: "Windows SmartScreen: click More info, then Run anyway",
-    body: "Because this is a free open-source app without a paid Microsoft signing certificate, Windows may show \"Windows protected your PC\". Click More info, then Run anyway to install.",
-  },
-  {
-    title: "Open RobloxPlaytest & go live",
-    body: "Launch from your Desktop or Start Menu, follow the quick Setup Wizard to enter your TikTok @username and choose standard or gift-bumped queue mode, and click Connect. Future updates install automatically on startup.",
+    body: "Scan a QR code to read TikTok chat and run the queue from your phone (from anywhere on Web, or local Wi-Fi on Windows).",
   },
 ];
 
 export const FAQ = [
   {
     q: "Should I use the Web App or the Windows Desktop App?",
-    a: "Use the Web App if you want zero setup on any browser (Windows, Mac, Chromebook, or mobile). Choose the Windows Desktop App if you stream long sessions on Windows and want a 100% local TikTok connection with a built-in frameless Pop-Out Window.",
+    a: "Use the Web App for zero setup on any browser (Windows, Mac, Chromebook, or phone). Choose the Windows Desktop App if you stream on Windows and want a 100% local TikTok connection plus a built-in frameless Pop-Out Window.",
   },
   {
-    q: "Do I need to log into TikTok, Roblox, or any account?",
-    a: "Never. Just enter your public TikTok @username and click Connect. RobloxPlaytest reads public live chat with zero TikTok login, zero Roblox login, and zero paywalls.",
+    q: "Do I need to log into TikTok or Roblox?",
+    a: "Never. Just enter your public TikTok @username and click Connect. RobloxPlaytest reads public live chat with zero passwords, zero account logins, and zero paywalls.",
   },
   {
-    q: "How does TikTok gift queue bumping work, and is it optional?",
-    a: "It is 100% optional and can be toggled anytime in Settings. When enabled, viewers who send gifts move higher up the queue based on TikTok gift diamond weight, and gifts sent before !play are credited automatically once they submit their game.",
+    q: "How does TikTok gift queue bumping work?",
+    a: "It is 100% optional and can be toggled on or off anytime in Settings. When enabled, gifts move a viewer's game higher up the queue by diamond value, and gifts sent before !play are credited automatically once they submit their game.",
+  },
+  {
+    q: "Does it work with both OBS Studio and TikTok LIVE Studio?",
+    a: "Yes. Both Web and Windows give you a transparent overlay URL to drop into a Browser Source (520x740 works great for portrait streams). The Windows app also includes a frameless Pop-Out Window if you prefer Window Capture.",
+  },
+  {
+    q: "What if a viewer submits a tiny indie game that search misses?",
+    a: "It still joins the queue so nobody is left out. One click prompts that viewer to paste their Roblox link or Place ID in chat, and the card updates with the real title and icon.",
   },
   {
     q: "Why does Windows show \"Windows protected your PC\" on the installer?",
-    a: "Free open-source apps without a paid Microsoft signing certificate trigger SmartScreen on first download. Click More info, then Run anyway, or inspect 100% of the source code on GitHub first.",
-  },
-  {
-    q: "What happens when someone submits an indie game that search misses?",
-    a: "It still joins the queue marked as Needs URL and prompts the viewer to paste their Roblox link or Place ID in chat. The moment they do, the card updates live with the official title and icon.",
-  },
-  {
-    q: "Can viewers spam the same game twice?",
-    a: "No. Duplicate protection automatically blocks the same game across chat submissions, manual adds, and history re-queues.",
-  },
-  {
-    q: "Does it work with OBS Studio and TikTok LIVE Studio?",
-    a: "Yes. Add your transparent overlay URL as a Browser Source (520 x 740 works great for portrait streams), or open the Pop-Out Window for a clean frameless overlay.",
+    a: "Free open-source installers without a paid Microsoft signing certificate trigger SmartScreen. Click More info, then Run anyway, or inspect every line of code on GitHub first.",
   },
 ];

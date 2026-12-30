@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
+import { GITHUB_URL, SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { Brand } from "./Brand";
+import { GithubIcon } from "./Icons";
 
 const NAV = [
-  { href: "#pain-points", label: "Before & After" },
+  { href: "#setup", label: "How It Works" },
   { href: "#features", label: "Features" },
-  { href: "#dashboard", label: "Dashboard" },
-  { href: "#overlay", label: "Overlay" },
-  { href: "#setup", label: "OBS Setup" },
+  { href: "#preview", label: "Preview" },
+  { href: "#get-the-app", label: "Download" },
   { href: "#faq", label: "FAQ" },
 ];
 
@@ -27,9 +27,21 @@ export function Header() {
           ))}
         </nav>
 
-        <Link href="/app" className="btn btn-primary btn-sm">
-          Open Web App
-        </Link>
+        <div className="header-actions">
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="header-icon-btn"
+            aria-label="View source code on GitHub"
+            title="Open source on GitHub"
+          >
+            <GithubIcon size={18} />
+          </a>
+          <Link href="/app" className="btn btn-primary btn-sm header-cta">
+            Open Web App
+          </Link>
+        </div>
       </div>
     </header>
   );
