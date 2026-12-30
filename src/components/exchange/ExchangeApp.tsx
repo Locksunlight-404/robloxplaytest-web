@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { type ChangeEvent, type ClipboardEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ExchangeHeader } from "@/components/exchange/ExchangeHeader";
 import { ShieldCheckIcon, TimerIcon } from "@/components/Icons";
@@ -14,13 +13,12 @@ import {
   POINTS_PER_PLAYTEST,
   POINTS_PER_TESTER_SLOT,
   STARTER_BONUS_POINTS,
-  STREAM_READY_THRESHOLD,
   type ExchangeCodeDTO,
   type ExchangeOverviewDTO,
 } from "@/lib/exchange/types";
 import "@/app/exchange/exchange.css";
 
-type WorkspaceTab = "pool" | "my-game" | "spotlight";
+type WorkspaceTab = "pool" | "my-game";
 
 function formatClock(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec));
@@ -255,7 +253,6 @@ export function ExchangeApp() {
   const [listingCode, setListingCode] = useState<ExchangeCodeDTO | null>(null);
   const [listingError, setListingError] = useState<string>("");
   const [refCopied, setRefCopied] = useState<boolean>(false);
-  const [streamCmdCopiedId, setStreamCmdCopiedId] = useState<string>("");
 
   const loadOverview = useCallback(async (selectedGenre: string) => {
     try {
@@ -682,19 +679,15 @@ export function ExchangeApp() {
           <div className="ex-stats-grid">
             <div className="ex-stat-box">
               <strong>{overview?.stats.totalVerifiedPlaytests ?? 0}</strong>
-              <span>Verified QA Playtests</span>
+              <span>QA Playtests</span>
             </div>
             <div className="ex-stat-box">
               <strong>{overview?.stats.totalActiveGames ?? 0}</strong>
-              <span>Games Seeking Testers</span>
+              <span>Open Games</span>
             </div>
             <div className="ex-stat-box">
               <strong>{overview?.stats.verifiedCreators ?? 0}</strong>
-              <span>Verified Roblox Devs</span>
-            </div>
-            <div className="ex-stat-box">
-              <strong>{overview?.stats.streamReadyGames ?? 0}</strong>
-              <span>Stream-Ready Games</span>
+              <span>Verified Devs</span>
             </div>
           </div>
         </section>
@@ -914,17 +907,6 @@ export function ExchangeApp() {
                 <span className="ex-tab-count">{overview.incomingReports.length}</span>
               ) : null}
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "spotlight"}
-              className={`ex-tab${tab === "spotlight" ? " active" : ""}`}
-              onClick={() => setTab("spotlight")}
-              data-testid="ex-tab-spotlight"
-            >
-              Stream-Ready
-              <span className="ex-tab-count">{overview?.streamReadySpotlight.length ?? 0}</span>
-            </button>
           </div>
 
           {profile ? (
@@ -984,10 +966,7 @@ export function ExchangeApp() {
                           ) : null}
                           <span className="ex-badge ex-badge-genre">{game.genre}</span>
                           {game.ownershipVerified ? (
-                            <span className="ex-badge ex-badge-stream">Verified Game ✓</span>
-                          ) : null}
-                          {game.streamReady ? (
-                            <span className="ex-badge ex-badge-stream">Stream-Ready ✓</span>
+                            <span className="ex-badge ex-badge-verified">Verified Game ✓</span>
                           ) : null}
                         </div>
                         <h3>{game.title}</h3>
@@ -1061,9 +1040,6 @@ export function ExchangeApp() {
                           <div className="ex-game-meta">
                             <div className="ex-badges">
                               <span className="ex-badge ex-badge-genre">{mg.genre}</span>
-                              {mg.streamReady ? (
-                                <span className="ex-badge ex-badge-stream">Stream-Ready ✓</span>
-                              ) : null}
                             </div>
                             <h3>{mg.title}</h3>
                             <div className="ex-game-creator">
@@ -1276,7 +1252,7 @@ export function ExchangeApp() {
                             <div>
                               <strong>@{rep.testerUsername || "creator"}</strong>
                               {rep.testerTrusted ? (
-                                <span className="ex-badge ex-badge-stream" style={{ marginLeft: 8 }}>
+                                <span className="ex-badge ex-badge-verified" style={{ marginLeft: 8 }}>
                                   Trusted QA ✓
                                 </span>
                               ) : null}
@@ -1341,80 +1317,6 @@ export function ExchangeApp() {
                     </div>
                   )}
                 </div>
-              </div>
-            )}
-          </section>
-        ) : null}
-
-        {/* TAB 3: STREAM-READY TIKTOK LIVE SPOTLIGHT */}
-        {tab === "spotlight" ? (
-          <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div className="ex-panel">
-              <h3>How Stream-Ready Works (Peer QA → TikTok LIVE)</h3>
-              <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                Any indie game that earns <strong>{STREAM_READY_THRESHOLD}+ Verified Peer Playtests</strong>{" "}
-                automatically unlocks the <strong>Stream-Ready</strong> badge and appears here for{" "}
-                <Link href="/app" style={{ color: "var(--cyan)", fontWeight: 700 }}>
-                  RobloxPlaytest TikTok LIVE
-                </Link>{" "}
-                streamers looking for pre-tested, playable viewer games. One live showcase introduces your
-                game to 20–50+ real players organically.
-              </p>
-            </div>
-
-            {!overview || overview.streamReadySpotlight.length === 0 ? (
-              <div className="ex-empty">
-                <p style={{ margin: "0 0 6px", color: "var(--text)", fontWeight: 700 }}>
-                  Be the first game to earn the Stream-Ready badge!
-                </p>
-                <p style={{ margin: 0, fontSize: 13.5 }}>
-                  Earn {STREAM_READY_THRESHOLD} verified peer playtests on your game to unlock a spot here.
-                </p>
-              </div>
-            ) : (
-              <div className="ex-game-grid">
-                {overview.streamReadySpotlight.map((game) => (
-                  <article key={game.id} className="ex-game-card">
-                    <div className="ex-game-top">
-                      {game.iconUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={game.iconUrl} alt={game.title} className="ex-game-icon" />
-                      ) : null}
-                      <div className="ex-game-meta">
-                        <div className="ex-badges">
-                          <span className="ex-badge ex-badge-stream">Stream-Ready ✓</span>
-                          <span className="ex-badge ex-badge-genre">{game.genre}</span>
-                        </div>
-                        <h3>{game.title}</h3>
-                        <div className="ex-game-creator">
-                          by @{game.creatorName} · {game.verifiedPlaytests} verified QA tests
-                        </div>
-                      </div>
-                    </div>
-                    <p className="ex-game-pitch">{game.pitch}</p>
-                    <div className="ex-game-foot">
-                      <a
-                        href={game.robloxUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-secondary btn-sm"
-                      >
-                        Open on Roblox ↗
-                      </a>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => {
-                          void navigator.clipboard?.writeText(`!play ${game.robloxUrl}`);
-                          setStreamCmdCopiedId(game.id);
-                          window.setTimeout(() => setStreamCmdCopiedId(""), 2000);
-                        }}
-                      >
-                        {streamCmdCopiedId === game.id ? "Copied !play ✓" : "Copy !play for Stream"}
-                      </button>
-                    </div>
-                  </article>
-                ))}
               </div>
             )}
           </section>

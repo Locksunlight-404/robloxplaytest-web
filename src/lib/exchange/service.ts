@@ -24,7 +24,6 @@ import {
   REFERRAL_BONUS_POINTS,
   STARTER_BONUS_POINTS,
   STREAK_BONUS_DAYS,
-  STREAM_READY_THRESHOLD,
   type ExchangeCodeDTO,
   type ExchangeGameDTO,
   type ExchangeOverviewDTO,
@@ -118,7 +117,6 @@ interface GameRow {
   ownership_verified: boolean;
   credits_remaining: number;
   verified_playtests: number;
-  stream_ready: boolean;
   active: boolean;
   created_at: string;
 }
@@ -183,7 +181,6 @@ function mapGame(row: GameRow): ExchangeGameDTO {
     ownershipVerified: Boolean(row.ownership_verified),
     creditsRemaining: Number(row.credits_remaining),
     verifiedPlaytests: Number(row.verified_playtests),
-    streamReady: Boolean(row.stream_ready),
     active: Boolean(row.active),
     robloxUrl: `https://www.roblox.com/games/${row.place_id}`,
     createdAt: row.created_at,
@@ -705,12 +702,6 @@ export async function getExchangeOverview(
   const gameMap = new Map<string, GameRow>();
   for (const g of allGames) gameMap.set(g.id, g);
 
-  const streamReadySpotlight = allGames
-    .filter((g) => g.stream_ready)
-    .sort((a, b) => b.verified_playtests - a.verified_playtests)
-    .slice(0, 8)
-    .map(mapGame);
-
   let profileDTO: ExchangeProfileDTO | null = null;
   let activeSession: ExchangePlaytestDTO | null = null;
   let myGames: ExchangeGameDTO[] = [];
@@ -803,12 +794,10 @@ export async function getExchangeOverview(
     stats: {
       totalVerifiedPlaytests: totalVerifiedRes.count ?? 0,
       totalActiveGames: allGames.filter((g) => g.credits_remaining > 0).length,
-      streamReadyGames: allGames.filter((g) => g.stream_ready).length,
       verifiedCreators: creatorsCountRes.count ?? 0,
     },
     activeSession,
     poolGames,
-    streamReadySpotlight,
     myGames,
     incomingReports,
     myPastPlaytests,
@@ -1056,7 +1045,6 @@ export async function submitPlaytestReport(
     .update({
       verified_playtests: nextVerified,
       credits_remaining: nextCredits,
-      stream_ready: game.stream_ready || nextVerified >= STREAM_READY_THRESHOLD,
       updated_at: nowIso,
     })
     .eq("id", game.id);
@@ -1304,7 +1292,6 @@ export async function completeGameListing(profileRow: ProfileRow, rawSecret: str
             is_founder_seed: false,
             credits_remaining: 1,
             verified_playtests: 0,
-            stream_ready: false,
           })
           .select("*")
           .single();
